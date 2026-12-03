@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { getBotAction } from './engine/botAI'
+import { buyProperty, endTurn, initGame, mortgageProperty, rollDiceAndMove, selectTargetTile } from './engine/gameEngine'
+import { loadSession, saveSession, type Session } from './savedGame'
+
+function memoryStorage() {
+  const entries = new Map<string, string>()
+  return {
+    entries,
+    getItem: (key: string) => entries.get(key) ?? null,
+    setItem: (key: string, value: string) => { entries.set(key, value) },
+  }
+}
+
+const session: Session = {
+  game: initGame(['Lan', 'Máy'], 27, ['human', 'bot']),
+  tokenColors: ['#aa3545', '#2a5eb2'],
+}
+
+describe('Lưu và phục hồi ván chơi', () => {
+  it('ghi đè sau từng bước và phục hồi đúng lượt bot, tài sản, màu và bộ thẻ', () => {
+    const storage = memoryStorage()
+    expect(loadSession(storage)).toBeNull()
+    expect(saveSession(session, storage)).toBe(true)
+
+    const landed = rollDiceAndMove(session.game, [1, 2])
+    expect(saveSession({ ...session, game: landed }, storage)).toBe(true)
+    expect(loadSession(storage)?.game).toEqual(landed)
+
+    const mortgaged = mortgageProperty(buyProperty(landed), 3)
+    const botTurn = endTurn(mortgaged)
+    expect(saveSession({ ...session, game: botTurn }, storage)).toBe(true)
+
+    const restored = loadSession(storage)!
+    expect(restored).toEqual({ ...session, game: botTurn })
+    expect(restored.game.properties[3]).toMatchObject({ ownerId: 0, mortgaged: true })
+    expect(restored.game.players[restored.game.currentPlayer].kind).toBe('bot')
+    expect(getBotAction(restored.game)?.(restored.game)).toEqual(getBotAction(botTurn)?.(botTurn))
+  })
+
+  it('giữ thẻ đã rút và kết quả xúc xắc khi tải lại giữa lượt', () => {
+    const storage = memoryStorage()
+    const game = structuredClone(session.game)
+    game.decks.community_chest = [{ kind: 'cash', amount: 50_000_000, text: 'Nhận thưởng.' }]
+
+    const rolled = rollDiceAndMove(game, [1, 1])
+    saveSession({ ...session, game: rolled }, storage)
+
+    expect(loadSession(storage)?.game).toMatchObject({
+      currentPlayer: 0, turnPhase: 'END', extraRoll: true, lastDice: [1, 1], consecutiveDoubles: 1,
+      lastCard: { deck: 'community_chest', card: { kind: 'cash', amount: 50_000_000, text: 'Nhận thưởng.' } },
+    })
+  })
+
+  it('phục hồi ván sáu người đang chọn ô bay và giữ nguyên quỹ Bãi Đỗ Xe', () => {
+    const storage = memoryStorage()
+    const game = initGame(['An', 'Bình', 'Chi', 'Dũng', 'Hà', 'Lan'])
+    game.players[0].position = 1
+    const taxed = rollDiceAndMove(game, [1, 2])
+    const nextTurn = endTurn(taxed)
+    nextTurn.players[1].position = 4
+    const card = { kind: 'choose_destination', text: 'Chuyên cơ riêng.' } as const
+    nextTurn.decks.chance = [card]
+    const choosing = rollDiceAndMove(nextTurn, [1, 2])
+    const sixPlayers = {
+      game: choosing,
+      tokenColors: ['#aa3545', '#2a5eb2', '#a86428', '#782b9a', '#29a3c4', '#b1335f'],
+    }
+    expect(saveSession(sixPlayers, storage)).toBe(true)
+
+    const restored = loadSession(storage)!
+    expect(restored).toEqual(sixPlayers)
+    expect(restored.game).toMatchObject({
+      turnPhase: 'AWAITING_TILE_SELECTION', lastCard: { deck: 'chance', card },
+      freeParkingPot: 100_000_000, lastDice: [1, 2], currentPlayer: 1,
+    })
+    const landed = selectTargetTile(restored.game, 20)
+    expect(landed).toMatchObject({ freeParkingPot: 0, turnPhase: 'END' })
+    expect(landed.players[1]).toMatchObject({ cash: 1_100_000_000, position: 20 })
+  })
+
+  it('lưu ở khóa riêng và bỏ qua ván dùng hệ tiền cũ', () => {
+    const storage = memoryStorage()
+    const legacyKey = 'monopoly-game:session'
+    const legacyValue = JSON.stringify({ version: 1, game: { phase: 'roll' } })
+    storage.setItem(legacyKey, legacyValue)
+    expect(loadSession(storage)).toBeNull()
+    expect(saveSession(session, storage)).toBe(true)
+    expect(storage.getItem('monopoly_game_save_1b_v1')).not.toBeNull()
+    expect(storage.getItem(legacyKey)).toBe(legacyValue)
+    expect(loadSession(storage)).toEqual(session)
+  })
+
+  it('bỏ qua dữ liệu hỏng, phiên bản lạ và ván không thể phục hồi', () => {
+    const storage = memoryStorage()
+    saveSession(session, storage)
+    const [key, raw] = [...storage.entries][0]
+    storage.setItem(key, '{')
+    expect(loadSession(storage)).toBeNull()
+    storage.setItem(key, JSON.stringify({ ...JSON.parse(raw), version: 999 }))
+    expect(loadSession(storage)).toBeNull()
+    saveSession({ ...session, game: { ...session.game, currentPlayer: 9 } }, storage)
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('báo việc lưu thất bại khi trình duyệt chặn storage', () => {
+    const blocked = () => { throw new Error('Storage unavailable') }
+    expect(loadSession({ getItem: blocked })).toBeNull()
+    expect(saveSession(session, { setItem: blocked })).toBe(false)
+  })
+})

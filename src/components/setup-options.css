@@ -1,0 +1,77 @@
+.resume-game {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  padding: 0.7rem;
+  border: 1px solid #bdcdbb;
+  border-radius: 0.6rem;
+  background: #eef2e8;
+}
+
+.resume-game > div {
+  min-width: 0;
+  flex: 1 0 6.8rem;
+  overflow-wrap: anywhere;
+}
+
+.resume-game h3 {
+  font-weight: 750;
+}
+
+.resume-game p {
+  margin-top: 0.15rem;
+  color: #42564b;
+  font-size: 0.78rem;
+}
+
+.resume-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.setup-player-kind {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.kind-option {
+  position: relative;
+  cursor: pointer;
+}
+
+.kind-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.kind-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.15rem;
+  background: #faf9f0;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kind-option input:checked + span {
+  color: var(--evergreen);
+  background: #e3eee6;
+  border-color: #8ca897;
+}
+
+.kind-option input:focus-visible + span {
+  outline: 2px solid var(--burgundy);
+  outline-offset: 2px;
+}

@@ -1,0 +1,297 @@
+.game-board-frame {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  color: #163d32;
+}
+
+.game-board {
+  display: grid;
+  grid-template: repeat(11, minmax(0, 1fr)) / repeat(11, minmax(0, 1fr));
+  gap: 1px;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 3px;
+  border: 1px solid #163d32;
+  border-radius: clamp(6px, 1.5cqi, 13px);
+  background: #163d32;
+  box-shadow: 0 10px 30px #1835281f;
+}
+
+.game-board .board-tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: max(0.3px, 0.15cqi);
+  padding: 0 1px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #faf7ee;
+  color: #17352b;
+  box-shadow: none;
+  text-align: center;
+}
+
+.game-board .board-tile[data-kind='property'] {
+  justify-content: flex-start;
+  padding-top: 1.15cqi;
+}
+
+.board-tile[data-kind='property']::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1.05cqi;
+  background: var(--tile-color);
+  content: '';
+}
+
+.board-tile[data-owned='true']::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: max(1px, 0.35cqi);
+  background: var(--owner-color);
+  content: '';
+}
+
+.game-board .board-tile[data-mortgaged='true'] {
+  background: repeating-linear-gradient(135deg, #faf7ee 0 3px, #e7e1d5 3px 4px);
+}
+
+.game-board .board-tile:hover,
+.game-board .board-tile:focus-visible {
+  z-index: 2;
+  background: #fff7db;
+  outline: 2px solid #b88135;
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.game-board .board-tile[aria-current='location'] {
+  background-color: #fff2c9;
+  box-shadow: inset 0 0 0 max(1px, 0.25cqi) #c08d42;
+}
+
+.game-board[data-selecting-destination='true'] {
+  border-color: #b88135;
+  box-shadow: 0 0 0 2px #c38a3c, 0 10px 30px #1835281f;
+}
+
+.game-board[data-selecting-destination='true'] .board-tile:hover,
+.game-board[data-selecting-destination='true'] .board-tile:focus-visible {
+  outline: 2px solid #842c3c;
+}
+
+.board-tile-name {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(5.5px, 1.37cqi, 12px);
+  font-weight: 750;
+  line-height: 1.09;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.board-tile-amount {
+  flex-shrink: 0;
+  font-size: clamp(5px, 1.25cqi, 11px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+  opacity: .8;
+}
+
+.board-tile-feature {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1cqi;
+}
+
+.board-tile-feature:empty {
+  display: none;
+}
+
+.board-tile-feature svg {
+  width: max(5px, 2.4cqi);
+  height: max(5px, 2.4cqi);
+  stroke-width: 1.8;
+}
+
+.board-tile[data-kind='property'] .board-tile-feature svg {
+  display: block;
+  width: max(4px, 1.4cqi);
+  height: max(4px, 1.4cqi);
+}
+
+.board-tile-feature .board-hotel {
+  color: #842c3c;
+}
+
+.game-board .board-tile[data-kind='go'] {
+  background-color: #a53947;
+  color: #fff5e3;
+}
+
+.game-board .board-tile[data-kind='free_parking'] {
+  background-color: #e4ebe0;
+}
+
+.game-board .board-tile[data-kind='jail'],
+.game-board .board-tile[data-kind='go_to_jail'] {
+  background-color: #f1dfcf;
+  color: #743d2e;
+}
+
+.game-board .board-tile[data-kind='community_chest'] {
+  background-color: #e1efeb;
+  color: #235953;
+}
+
+.game-board .board-tile[data-kind='chance'] {
+  background-color: #f6ead1;
+  color: #77491d;
+}
+
+.game-board .board-tile[data-kind='beach'] {
+  background-color: #e4f0f1;
+  color: #214f5f;
+}
+
+.game-board .board-tile[data-kind='beach'][aria-current='location'] {
+  background-color: #fff2c9;
+}
+
+.board-tokens {
+  position: absolute;
+  bottom: max(1px, 0.36cqi);
+  left: 50%;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  gap: 0.06cqi;
+  transform: translateX(-50%);
+}
+
+.board-tile:has(.board-tokens) {
+  padding-bottom: max(6px, 2.1cqi);
+}
+
+.board-token {
+  position: relative;
+  display: grid;
+  width: max(6px, 1.95cqi);
+  aspect-ratio: 1;
+  flex: 0 1 auto;
+  place-items: center;
+  border: 1px solid #fffaf0;
+  border-radius: 50%;
+  background: var(--token-color, #163d32);
+  color: white;
+  box-shadow: 0 1px 2px #29251966;
+  font-size: max(3px, 1.1cqi);
+  line-height: 1;
+  text-shadow: 0 1px 1px #1d201d;
+  animation: board-token-arrive 180ms ease-out;
+}
+
+.board-token[data-active='true'] {
+  border-color: #fff5bd;
+  z-index: 1;
+}
+
+.game-board .board-tile[data-stacked='true'] {
+  --stacked-token-size: max(5px, 1.6cqi);
+  padding-bottom: calc(2 * var(--stacked-token-size) + 2px);
+}
+
+.board-tile[data-stacked='true'] .board-tokens {
+  display: grid;
+  grid-template-columns: repeat(3, var(--stacked-token-size));
+}
+
+.board-tile[data-stacked='true'] .board-token {
+  width: var(--stacked-token-size);
+}
+
+.board-tile[data-stacked='true']:not([data-kind='property']) .board-tile-feature {
+  display: none;
+}
+
+@keyframes board-token-arrive {
+  from {
+    transform: translateY(-45%) scale(1.15);
+    opacity: .55;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-token { animation: none; }
+}
+
+.board-center {
+  grid-area: 2 / 2 / 11 / 11;
+  min-width: 0;
+  min-height: 0;
+  background: #e4ece0;
+}
+
+.board-tile-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(25rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #aab9a6;
+  border-radius: 1rem;
+  background: #f7f4ea;
+  color: #163d32;
+  box-shadow: 0 12px 35px #102b2040;
+}
+
+.board-tile-dialog::backdrop {
+  background: #172e25aa;
+}
+
+.board-tile-dialog-inner {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.15rem;
+}
+
+.board-tile-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.board-tile-dialog-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.board-tile-dialog-heading button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0.35rem;
+  border: 1px solid #aab9a6;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #163d32;
+}
