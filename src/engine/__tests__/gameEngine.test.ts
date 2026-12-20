@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { board, cards, JAIL_FINE, START_SALARY, STARTING_CASH } from '../../data/boardData'
 import {
-  buildHouse, buyProperty, calculateNetWorth, endTurn, initGame, mortgageProperty,
+  passBid, actingPlayerId, beachFees, rentTable, buildHouse, buyProperty, calculateNetWorth, endTurn, initGame, mortgageProperty,
   payJailFine, rollDiceAndMove, selectTargetTile, sellHouse, unmortgageProperty, useJailCard,
 } from '../gameEngine'
 import type { Card, GameState, Ownership } from '../types'
@@ -23,10 +23,17 @@ function jailed() {
   return rollDiceAndMove(state, [1, 3])
 }
 
+function finishTurn(state: GameState) {
+  if (state.turnPhase !== 'BUY') return endTurn(state)
+  let next = endTurn(state)
+  for (let i = 0; i < state.players.length && next.auction; i++) next = passBid(next)
+  return endTurn(next)
+}
+
 function nextRound(state: GameState) {
-  const second = endTurn(state)
-  const third = endTurn(rollDiceAndMove(second, [1, 2]))
-  return endTurn(rollDiceAndMove(third, [1, 2]))
+  const second = finishTurn(state)
+  const third = finishTurn(rollDiceAndMove(second, [1, 2]))
+  return finishTurn(rollDiceAndMove(third, [1, 2]))
 }
 
 describe('Dữ liệu bàn cờ và khởi tạo', () => {
@@ -158,8 +165,8 @@ describe('Di chuyển, vòng lượt và quỹ Bãi Đỗ Xe', () => {
   it('giữ người chơi sau mỗi lần tung đôi và đưa vào tù ở lần thứ ba', () => {
     const state = game()
     state.decks.community_chest = []
-    const first = endTurn(rollDiceAndMove(state, [1, 1]))
-    const second = endTurn(rollDiceAndMove(first, [2, 2]))
+    const first = finishTurn(rollDiceAndMove(state, [1, 1]))
+    const second = finishTurn(rollDiceAndMove(first, [2, 2]))
     expect(second).toMatchObject({ currentPlayer: 0, turnPhase: 'ROLL', consecutiveDoubles: 2 })
     const third = rollDiceAndMove(second, [3, 3])
     expect(third.players[0]).toMatchObject({ position: 10, inJail: true })
@@ -172,7 +179,7 @@ describe('Di chuyển, vòng lượt và quỹ Bãi Đỗ Xe', () => {
     expect(endTurn(state)).toBe(state)
     const landing = rollDiceAndMove(state, [1, 2])
     expect(rollDiceAndMove(landing, [2, 3])).toBe(landing)
-    expect(endTurn(landing)).toMatchObject({ currentPlayer: 1, properties: {}, turnPhase: 'ROLL' })
+    expect(finishTurn(landing)).toMatchObject({ currentPlayer: 1, properties: {}, turnPhase: 'ROLL' })
   })
 
   it('thu cả hai thuế vào quỹ rồi trả toàn bộ khi người chơi dừng ở bãi', () => {
@@ -226,7 +233,7 @@ describe('Ở tù', () => {
     const next = rollDiceAndMove(nextRound(jailed()), [2, 2])
     expect(next.players[0]).toMatchObject({ position: 14, inJail: false, cash: STARTING_CASH })
     expect(next.extraRoll).toBe(false)
-    expect(endTurn(next).currentPlayer).toBe(1)
+    expect(finishTurn(next).currentPlayer).toBe(1)
   })
 
   it('phải trả tiền và đi tiếp sau lần thử thứ ba', () => {
@@ -462,6 +469,19 @@ describe('Thẻ cơ bản, quỹ và tương tác giữa người chơi', () => 
       .toEqual(state.players.map(player => player.cash))
   })
 
+  it('Chuyên cơ riêng bỏ qua ô đang đứng và vẫn cho chọn ô khác', () => {
+    const state = drawChance('choose_destination')
+    const before = structuredClone(state)
+    const position = state.players[state.currentPlayer].position
+
+    expect(selectTargetTile(state, position)).toBe(state)
+    expect(state).toEqual(before)
+
+    const landed = selectTargetTile(state, 5)
+    expect(landed.players[0]).toMatchObject({ position: 5, cash: STARTING_CASH + START_SALARY })
+    expect(landed.turnPhase).toBe('BUY')
+  })
+
   it('Chuyên cơ riêng chờ chọn ô rồi xử lý đích qua Xuất Phát', () => {
     const state = drawChance('choose_destination')
     expect(state.turnPhase).toBe('AWAITING_TILE_SELECTION')
@@ -589,5 +609,49 @@ describe('Phá sản, tổng tài sản và điều kiện thắng', () => {
     const finished = rollDiceAndMove(state, [1, 2])
     expect(calculateNetWorth(finished, 1)).toBe(3_000 * million)
     expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 1 })
+  })
+})
+
+describe('rentTable', () => {
+  it('hiển thị sáu mức thuê và chi phí của Hà Giang', () => {
+    const table = rentTable(board[1])!
+    expect(table.rows).toHaveLength(6)
+    expect(table.rows[0]).toEqual({ label: 'Đất trống', amount: 3_000_000 })
+    expect(table.rows[5]).toEqual({ label: 'Khách sạn', amount: 165_000_000 })
+    expect(table.houseCost).toBe(25_000_000)
+    expect(table.mortgageValue).toBe(15_000_000)
+    expect(table.activeIndex).toBe(-1)
+  })
+
+  it('dùng bốn mức beachFees và chỉ đếm bãi biển cùng chủ', () => {
+    const state = game()
+    state.properties[5] = asset()
+    state.properties[15] = asset(1)
+    state.properties[25] = asset()
+    const table = rentTable(board[5], state)!
+    expect(table.rows).toHaveLength(4)
+    expect(table.rows.map(row => row.amount)).toEqual(beachFees)
+    expect(table.activeIndex).toBe(1)
+  })
+
+  it('chọn dòng theo số nhà và số công ty của chủ sở hữu', () => {
+    const state = game()
+    state.properties[1] = asset(1, 3)
+    state.properties[12] = asset(1)
+    state.properties[28] = asset(1)
+    expect(rentTable(board[1], state)?.activeIndex).toBe(3)
+    const company = rentTable(board[12], state)!
+    expect(company.rows.map(row => row.amount)).toEqual([2_000_000, 5_000_000])
+    expect(company.activeIndex).toBe(1)
+    expect(rentTable(board[0])).toBeNull()
+  })
+})
+
+describe('actingPlayerId', () => {
+  it.each(['ROLL', 'BUY', 'END'] as const)('trả về người tới lượt ở pha %s', turnPhase => {
+    const state = game()
+    state.currentPlayer = 1
+    state.turnPhase = turnPhase
+    expect(actingPlayerId(state)).toBe(state.currentPlayer)
   })
 })

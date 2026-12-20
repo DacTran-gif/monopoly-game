@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getBotAction } from './engine/botAI'
-import { buyProperty, endTurn, initGame, mortgageProperty, rollDiceAndMove, selectTargetTile } from './engine/gameEngine'
+import { applyAction, buyProperty, endTurn, initGame, mortgageProperty, rollDiceAndMove, selectTargetTile } from './engine/gameEngine'
 import { loadSession, saveSession, type Session } from './savedGame'
 
 function memoryStorage() {
@@ -18,6 +18,41 @@ const session: Session = {
 }
 
 describe('Lưu và phục hồi ván chơi', () => {
+  it('nâng cấp ván phiên bản 1 với danh sách hiệu ứng rỗng và actionId bằng 0', () => {
+    const storage = memoryStorage()
+    const game = rollDiceAndMove(session.game, [1, 2])
+    const legacy = JSON.parse(JSON.stringify(game))
+    delete legacy.actionId
+    delete legacy.effects
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 1, game: legacy }))
+    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, actionId: 0, effects: [] } })
+  })
+
+  it.each([
+    { effects: undefined },
+    { effects: {} },
+    { effects: [null] },
+    { effects: [{ type: 123 }] },
+    { effects: [{ type: 'cash', playerId: 0, amount: 'sai' }] },
+    { actionId: -1 },
+    { actionId: 1.5 },
+  ])('từ chối ván phiên bản 2 có dữ liệu không hợp lệ %j', fields => {
+    const storage = memoryStorage()
+    const game = { ...session.game, ...fields }
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 2, game }))
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 4', () => {
+    const storage = memoryStorage()
+    const game = rollDiceAndMove(session.game, [1, 2])
+    expect(game.effects.length).toBeGreaterThan(0)
+    expect(game.actionId).toBe(1)
+    expect(saveSession({ ...session, game }, storage)).toBe(true)
+    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(4)
+    expect(loadSession(storage)?.game).toEqual(game)
+  })
+
   it('ghi đè sau từng bước và phục hồi đúng lượt bot, tài sản, màu và bộ thẻ', () => {
     const storage = memoryStorage()
     expect(loadSession(storage)).toBeNull()
@@ -35,7 +70,7 @@ describe('Lưu và phục hồi ván chơi', () => {
     expect(restored).toEqual({ ...session, game: botTurn })
     expect(restored.game.properties[3]).toMatchObject({ ownerId: 0, mortgaged: true })
     expect(restored.game.players[restored.game.currentPlayer].kind).toBe('bot')
-    expect(getBotAction(restored.game)?.(restored.game)).toEqual(getBotAction(botTurn)?.(botTurn))
+    expect(applyAction(restored.game, getBotAction(restored.game)!)).toEqual(applyAction(botTurn, getBotAction(botTurn)!))
   })
 
   it('giữ thẻ đã rút và kết quả xúc xắc khi tải lại giữa lượt', () => {

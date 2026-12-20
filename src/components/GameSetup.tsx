@@ -1,21 +1,14 @@
-import { useState, type FormEvent } from 'react'
+import type { BotSpeed } from '../animation/botSpeed'
+import { palette } from '../shared/palette'
+import { onlineEnabled } from '../online/client'
+import { OnlineLobby, WaitingRoom, restoreRoom, type LobbyMode } from '../online/OnlineLobby'
+import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Bot, Building2, Check, Play, UserRound } from 'lucide-react'
 import type { PlayerKind } from '../engine/types'
 import { DiceFace } from './DiceFace'
 import './setup-options.css'
 
 const playerCounts = [2, 3, 4, 5, 6]
-const palette = [
-  { name: 'Đỏ son', value: '#aa3545' },
-  { name: 'Xanh lam', value: '#2a5eb2' },
-  { name: 'Vàng hổ phách', value: '#a9550e' },
-  { name: 'Xanh lục', value: '#267143' },
-  { name: 'Tím', value: '#7d499e' },
-  { name: 'Xanh ngọc', value: '#166c71' },
-  { name: 'Hồng', value: '#aa3f77' },
-  { name: 'Xám than', value: '#485766' },
-]
-
 export interface PlayerSetup {
   name: string
   color: string
@@ -64,12 +57,18 @@ function SetupIllustration() {
 }
 
 interface GameSetupProps {
+  botSpeed: BotSpeed
+  allowUndo: boolean
+  onAllowUndoChange: (enabled: boolean) => void
+  hasUnfinishedGame: boolean
   onStart: (players: PlayerSetup[]) => void
   onResume?: () => void
   savedGameSummary?: string
 }
 
-export function GameSetup({ onStart, onResume, savedGameSummary }: GameSetupProps) {
+export function GameSetup({ botSpeed, allowUndo, onAllowUndoChange, onStart, onResume, savedGameSummary, hasUnfinishedGame }: GameSetupProps) {
+  const [online, setOnline] = useState<LobbyMode | null>(() => onlineEnabled ? restoreRoom() : null)
+  const overwriteDialog = useRef<HTMLDialogElement>(null)
   const [count, setCount] = useState(2)
   const [players, setPlayers] = useState(initialPlayers)
   const activePlayers = players.slice(0, count)
@@ -96,9 +95,21 @@ export function GameSetup({ onStart, onResume, savedGameSummary }: GameSetupProp
 
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (hasUnfinishedGame) {
+      overwriteDialog.current?.showModal()
+      return
+    }
+    startNewGame()
+  }
+
+  function startNewGame() {
     onStart(activePlayers.map((player, index) => ({
       ...player, name: player.name.trim() || defaultName(player.kind, index),
     })))
+  }
+
+  if (online && typeof online === 'object') {
+    return <WaitingRoom room={online} onExit={() => setOnline(null)} botSpeed={botSpeed} />
   }
 
   return (
@@ -109,71 +120,98 @@ export function GameSetup({ onStart, onResume, savedGameSummary }: GameSetupProp
         <SetupIllustration />
       </section>
 
-      <form className="setup-form" onSubmit={start}>
-        <h2>Thiết lập ván chơi</h2>
-        {onResume && (
-          <section className="resume-game" aria-labelledby="resume-title">
-            <div>
-              <h3 id="resume-title">Ván đã lưu</h3>
-              {savedGameSummary && <p>{savedGameSummary}</p>}
+      {online ? <OnlineLobby mode={online} onEnter={setOnline} onExit={() => setOnline(null)} /> : (
+        <form className="setup-form" onSubmit={start}>
+          <h2>Thiết lập ván chơi</h2>
+          {onlineEnabled && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              <button className="button-primary grow" type="button" onClick={() => setOnline('create')}>Tạo phòng online</button>
+              <button className="button-secondary grow" type="button" onClick={() => setOnline('join')}>Vào phòng</button>
             </div>
-            <button className="button-primary resume-button" type="button" onClick={onResume}>
-              <Play size={16} aria-hidden="true" /> Chơi tiếp
-            </button>
-          </section>
-        )}
-        <fieldset className="count-picker">
-          <legend>Số người chơi</legend>
-          <div className="count-options">
-            {playerCounts.map(option => (
-              <label key={option} className="count-option">
-                <input type="radio" name="player-count" value={option} checked={count === option}
-                  onChange={() => setCount(option)} />
-                <span>{option} người</span>
-              </label>
+          )}
+          {onResume && (
+            <section className="resume-game" aria-labelledby="resume-title">
+              <div>
+                <h3 id="resume-title">Ván đã lưu</h3>
+                {savedGameSummary && <p>{savedGameSummary}</p>}
+              </div>
+              <button className="button-primary resume-button" type="button" onClick={onResume}>
+                <Play size={16} aria-hidden="true" /> Chơi tiếp
+              </button>
+            </section>
+          )}
+          <label className="flex cursor-pointer items-center gap-2 py-2 font-semibold">
+            <input type="checkbox" checked={allowUndo} onChange={event => onAllowUndoChange(event.target.checked)}
+              className="size-5 accent-emerald-800" />
+            Cho phép hoàn tác
+          </label>
+          <fieldset className="count-picker">
+            <legend>Số người chơi</legend>
+            <div className="count-options">
+              {playerCounts.map(option => (
+                <label key={option} className="count-option">
+                  <input type="radio" name="player-count" value={option} checked={count === option}
+                    onChange={() => setCount(option)} />
+                  <span>{option} người</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="setup-players">
+            {activePlayers.map((player, index) => (
+              <div className="setup-player" key={index}>
+                <label className="setup-player-name" htmlFor={`player-name-${index}`}>
+                  Tên người chơi {index + 1}
+                </label>
+                <input id={`player-name-${index}`} type="text" autoComplete="off" maxLength={24}
+                  value={player.name} placeholder={defaultName(player.kind, index)}
+                  onChange={event => rename(index, event.target.value)} />
+                <fieldset className="setup-player-kind">
+                  <legend className="sr-only">Loại người chơi {index + 1}</legend>
+                  {playerKinds.map(({ kind, label, Icon }) => (
+                    <label className="kind-option" key={kind}>
+                      <input type="radio" name={`player-kind-${index}`} value={kind}
+                        checked={player.kind === kind} onChange={() => changeKind(index, kind)} />
+                      <span><Icon size={15} aria-hidden="true" /> {label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <fieldset className="color-picker">
+                  <legend className="sr-only">Màu quân của người chơi {index + 1}</legend>
+                  {palette.map(({ name, value }) => (
+                    <label className="color-option" key={value} title={name}>
+                      <input type="radio" name={`color-${index}`} aria-label={name} checked={player.color === value}
+                        onChange={() => changeColor(index, value)} />
+                      <span style={{ backgroundColor: value }}>
+                        {player.color === value && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
             ))}
           </div>
-        </fieldset>
 
-        <div className="setup-players">
-          {activePlayers.map((player, index) => (
-            <div className="setup-player" key={index}>
-              <label className="setup-player-name" htmlFor={`player-name-${index}`}>
-                Tên người chơi {index + 1}
-              </label>
-              <input id={`player-name-${index}`} type="text" autoComplete="off" maxLength={24}
-                value={player.name} placeholder={defaultName(player.kind, index)}
-                onChange={event => rename(index, event.target.value)} />
-              <fieldset className="setup-player-kind">
-                <legend className="sr-only">Loại người chơi {index + 1}</legend>
-                {playerKinds.map(({ kind, label, Icon }) => (
-                  <label className="kind-option" key={kind}>
-                    <input type="radio" name={`player-kind-${index}`} value={kind}
-                      checked={player.kind === kind} onChange={() => changeKind(index, kind)} />
-                    <span><Icon size={15} aria-hidden="true" /> {label}</span>
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset className="color-picker">
-                <legend className="sr-only">Màu quân của người chơi {index + 1}</legend>
-                {palette.map(({ name, value }) => (
-                  <label className="color-option" key={value} title={name}>
-                    <input type="radio" name={`color-${index}`} aria-label={name} checked={player.color === value}
-                      onChange={() => changeColor(index, value)} />
-                    <span style={{ backgroundColor: value }}>
-                      {player.color === value && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            </div>
-          ))}
+          <button className="button-primary setup-start" type="submit">
+            Bắt đầu ván chơi <ArrowRight size={19} aria-hidden="true" />
+          </button>
+        </form>
+      )}
+      <dialog ref={overwriteDialog} aria-labelledby="overwrite-question"
+        className="m-auto w-[min(26rem,90vw)] rounded-xl bg-[var(--paper)] p-5 text-[var(--ink)] shadow-xl backdrop:bg-black/40">
+        <h2 id="overwrite-question" className="text-lg font-bold">
+          Ván đang lưu sẽ bị xóa. Bắt đầu ván mới?
+        </h2>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" className="button-secondary" onClick={() => overwriteDialog.current?.close()}>
+            Quay lại
+          </button>
+          <button type="button" className="button-primary" onClick={startNewGame}>
+            Bắt đầu ván mới
+          </button>
         </div>
-
-        <button className="button-primary setup-start" type="submit">
-          Bắt đầu ván chơi <ArrowRight size={19} aria-hidden="true" />
-        </button>
-      </form>
+      </dialog>
     </main>
   )
 }

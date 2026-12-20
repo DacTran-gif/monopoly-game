@@ -1,15 +1,46 @@
 import { board, cards, JAIL_FINE, JAIL_POSITION, START_SALARY, STARTING_CASH, WIN_NET_WORTH } from '../data/boardData'
-import type { Deck, Dice, GameState, Land, Player, PlayerKind, Property } from './types'
+import { formatMoney } from '../shared/money'
+import type { BoardSpace, Deck, Dice, GameAction, GameState, Land, Player, PlayerKind, Property, TradeOffer, TradeSide } from './types'
 
 const properties = board.filter((space): space is Property => 'price' in space)
 const lands = properties.filter((space): space is Land => space.type === 'property')
-const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const deckNames: Record<Deck, string> = { chance: 'Cơ Hội', community_chest: 'Khí Vận' }
 const eventLimit = 50
 
 function record(state: GameState, message: string) {
   state.events.push(message)
   if (state.events.length > eventLimit) state.events.shift()
+}
+
+function beginAction(state: GameState): GameState {
+  const next = structuredClone(state)
+  next.effects = []
+  next.actionId++
+  return next
+}
+
+function adjustCash(state: GameState, player: Player, amount: number) {
+  if (amount === 0) return
+  player.cash += amount
+  state.effects.push({ type: 'cash', playerId: player.id, amount })
+}
+
+function adjustPot(state: GameState, amount: number) {
+  if (amount === 0) return
+  state.freeParkingPot += amount
+  state.effects.push({ type: 'pot', amount })
+}
+
+function changeBuildings(state: GameState, index: number, delta: 1 | -1) {
+  const asset = state.properties[index]!
+  asset.buildings += delta
+  state.effects.push({ type: 'build', playerId: asset.ownerId, index, buildings: asset.buildings })
+}
+
+function setMortgage(state: GameState, index: number, mortgaged: boolean) {
+  const asset = state.properties[index]!
+  asset.mortgaged = mortgaged
+  state.effects.push({ type: 'mortgage', playerId: asset.ownerId, index, mortgaged })
 }
 
 function nextRandom(state: GameState): number {
@@ -23,6 +54,7 @@ export function initGame(
   if (names.length < 2 || names.length > 6) throw new RangeError('Cần từ hai đến sáu người chơi.')
 
   const state: GameState = {
+    trade: null, auction: null, effects: [], actionId: 0,
     players: names.map((name, id) => ({
       id, name, kind: playerKinds[id] ?? 'human', cash: STARTING_CASH, position: 0, inJail: false,
       jailTurns: 0, jailCards: 0, bankrupt: false,
@@ -45,6 +77,12 @@ export function initGame(
     }
   }
   return state
+}
+
+export function actingPlayerId(state: GameState): number {
+  if (state.trade) return state.trade.toId
+  if (state.turnPhase === 'AUCTION' && state.auction) return state.auction.bidders[state.auction.turn]
+  return state.currentPlayer
 }
 
 function current(state: GameState) {
@@ -85,20 +123,24 @@ function finishIfWon(state: GameState): boolean {
   if (!winner) return false
 
   state.winnerId = winner.id
+  state.effects.push({ type: 'win', playerId: winner.id })
   state.turnPhase = 'FINISHED'
   state.extraRoll = false
   record(state, `${winner.name} thắng ván chơi!`)
   return true
 }
 
-function clearJail(player: Player) {
+function clearJail(state: GameState, player: Player) {
+  if (player.inJail) state.effects.push({ type: 'jail', playerId: player.id, inJail: false })
   player.inJail = false
   player.jailTurns = 0
 }
 
 function sendToJail(state: GameState) {
   const player = current(state)
+  state.effects.push({ type: 'teleport', playerId: player.id, from: player.position, to: JAIL_POSITION })
   player.position = JAIL_POSITION
+  state.effects.push({ type: 'jail', playerId: player.id, inJail: true })
   player.inJail = true
   player.jailTurns = 0
   state.consecutiveDoubles = 0
@@ -122,8 +164,8 @@ function charge(
     if (!land) break
     const ownership = state.properties[land.index]!
     const building = ownership.buildings === 5 ? 'khách sạn' : 'nhà'
-    ownership.buildings--
-    player.cash += land.houseCost / 2
+    changeBuildings(state, land.index, -1)
+    adjustCash(state, player, land.houseCost / 2)
     record(state, `${player.name} bán ${building} ở ${land.name} để trả nợ.`)
   }
   for (const space of owned) {
@@ -131,31 +173,32 @@ function charge(
     const ownership = state.properties[space.index]!
     if (ownership.mortgaged || (space.type === 'property'
       && ownedGroup(state, space, player.id).some(peer => peer.buildings > 0))) continue
-    ownership.mortgaged = true
-    player.cash += space.mortgageValue
+    setMortgage(state, space.index, true)
+    adjustCash(state, player, space.mortgageValue)
     record(state, `${player.name} thế chấp ${space.name} để trả nợ.`)
   }
 
   const paid = Math.min(amount, player.cash)
-  player.cash -= paid
+  adjustCash(state, player, -paid)
   if (destination === 'pot') {
-    state.freeParkingPot += paid
+    adjustPot(state, paid)
   } else if (destination !== 'bank') {
     const share = Math.floor(paid / destination.length)
     const remainder = paid % destination.length
     destination.forEach((recipient, index) => {
-      recipient.cash += share + (index < remainder ? 1 : 0)
+      adjustCash(state, recipient, share + (index < remainder ? 1 : 0))
     })
   }
   if (amount > 0) {
     const payment = paid < amount
-      ? `${currency.format(paid)} trên ${currency.format(amount)}`
-      : currency.format(paid)
+      ? `${formatMoney(paid)} trên ${formatMoney(amount)}`
+      : formatMoney(paid)
     record(state, `${player.name} trả ${payment} ${reason}.`)
   }
   if (paid < amount) {
     player.bankrupt = true
-    clearJail(player)
+    clearJail(state, player)
+    state.effects.push({ type: 'bankrupt', playerId: player.id })
     record(state, `${player.name} phá sản.`)
     const creditor = typeof destination !== 'string' && destination.length === 1 ? destination[0] : undefined
     if (creditor) creditor.jailCards += player.jailCards
@@ -173,7 +216,33 @@ function charge(
   finishIfWon(state)
 }
 
-const beachFees = [15_000_000, 30_000_000, 60_000_000, 120_000_000]
+export const beachFees = [15_000_000, 30_000_000, 60_000_000, 120_000_000] as const
+const companyRates = [2_000_000, 5_000_000] as const
+const landLabels = ['Đất trống', '1 nhà', '2 nhà', '3 nhà', '4 nhà', 'Khách sạn']
+
+function rentTier(state: GameState, space: Property) {
+  const ownership = state.properties[space.index]
+  if (!ownership) return -1
+  if (space.type === 'property') return ownership.buildings
+  return properties.filter(peer => peer.type === space.type
+    && state.properties[peer.index]?.ownerId === ownership.ownerId).length - 1
+}
+
+export function rentTable(space: BoardSpace, state?: GameState) {
+  if (!('price' in space)) return null
+  const rates = space.type === 'property' ? space.rentTiers
+    : space.type === 'beach' ? beachFees : companyRates
+  return {
+    rows: rates.map((amount, index) => ({
+      label: space.type === 'property' ? landLabels[index]
+        : `${index + 1} ${space.type === 'beach' ? 'bãi biển' : 'công ty'}`,
+      amount,
+    })),
+    activeIndex: state ? rentTier(state, space) : -1,
+    houseCost: space.type === 'property' ? space.houseCost : undefined,
+    mortgageValue: space.mortgageValue,
+  }
+}
 
 function propertyRent(state: GameState, property: Property, diceTotal: number) {
   const ownership = state.properties[property.index]!
@@ -185,19 +254,20 @@ function propertyRent(state: GameState, property: Property, diceTotal: number) {
     return property.rentTiers[ownership.buildings] * (emptySet ? 1.5 : 1)
   }
 
-  const count = properties.filter(space => space.type === property.type
-    && state.properties[space.index]?.ownerId === ownership.ownerId).length
-  if (property.type === 'beach') return beachFees[count - 1]
-  return diceTotal * (count === 2 ? 5_000_000 : 2_000_000)
+  const tier = rentTier(state, property)
+  if (property.type === 'beach') return beachFees[tier]
+  return diceTotal * companyRates[tier]
 }
 
 function move(state: GameState, steps: number) {
   const player = current(state)
-  const destination = player.position + steps
+  const from = player.position
+  const destination = from + steps
   player.position = (destination % board.length + board.length) % board.length
+  state.effects.push({ type: 'move', playerId: player.id, from, to: player.position, steps })
   if (destination >= board.length || player.position === 0) {
-    player.cash += START_SALARY
-    record(state, `${player.name} nhận ${currency.format(START_SALARY)} qua Xuất Phát.`)
+    adjustCash(state, player, START_SALARY)
+    record(state, `${player.name} nhận ${formatMoney(START_SALARY)} qua Xuất Phát.`)
   }
   record(state, `${player.name} đến ô ${board[player.position].name}.`)
   finishIfWon(state)
@@ -215,12 +285,13 @@ function drawCard(state: GameState, deck: Deck, diceTotal: number) {
   state.decks[deck].push(card)
   state.lastCard = { deck, card }
   const player = current(state)
+  state.effects.push({ type: 'card', playerId: player.id, deck, text: card.text })
   record(state, `${player.name} rút thẻ ${deckNames[deck]} · ${card.text}`)
   switch (card.kind) {
     case 'cash':
       if (card.amount >= 0) {
-        player.cash += card.amount
-        record(state, `${player.name} nhận ${currency.format(card.amount)}.`)
+        adjustCash(state, player, card.amount)
+        record(state, `${player.name} nhận ${formatMoney(card.amount)}.`)
         finishIfWon(state)
       } else {
         charge(state, player, -card.amount, 'theo thẻ vào quỹ Bãi Đỗ Xe', 'pot')
@@ -302,9 +373,9 @@ function resolveLanding(state: GameState, diceTotal: number, rentMultiplier = 1)
       break
     case 'free_parking': {
       const pot = state.freeParkingPot
-      player.cash += pot
-      state.freeParkingPot = 0
-      if (pot > 0) record(state, `${player.name} nhận ${currency.format(pot)} từ quỹ Bãi Đỗ Xe.`)
+      adjustCash(state, player, pot)
+      adjustPot(state, -pot)
+      if (pot > 0) record(state, `${player.name} nhận ${formatMoney(pot)} từ quỹ Bãi Đỗ Xe.`)
       finishIfWon(state)
       break
     }
@@ -320,9 +391,10 @@ function resolveLanding(state: GameState, diceTotal: number, rentMultiplier = 1)
 
 export function selectTargetTile(state: GameState, targetTileId: number): GameState {
   if (state.turnPhase !== 'AWAITING_TILE_SELECTION'
+    || targetTileId === current(state).position
     || !Number.isInteger(targetTileId) || targetTileId < 0 || targetTileId >= board.length) return state
 
-  const next = structuredClone(state)
+  const next = beginAction(state)
   const [first, second] = next.lastDice ?? [0, 0]
   next.turnPhase = 'END'
   record(next, `${current(next).name} bay tới ${board[targetTileId].name}.`)
@@ -331,13 +403,13 @@ export function selectTargetTile(state: GameState, targetTileId: number): GameSt
 }
 
 export function rollDiceAndMove(state: GameState, diceOverride?: Dice): GameState {
-  if (state.turnPhase !== 'ROLL') return state
+  if (state.trade || state.turnPhase !== 'ROLL') return state
   if (diceOverride && (diceOverride.length !== 2
     || !diceOverride.every(value => Number.isInteger(value) && value >= 1 && value <= 6))) {
     throw new RangeError('Mỗi xúc xắc phải có giá trị nguyên từ 1 đến 6.')
   }
 
-  const next = structuredClone(state)
+  const next = beginAction(state)
   const dice: Dice = diceOverride ? [...diceOverride] : [
     1 + Math.floor(nextRandom(next) * 6),
     1 + Math.floor(nextRandom(next) * 6),
@@ -346,6 +418,7 @@ export function rollDiceAndMove(state: GameState, diceOverride?: Dice): GameStat
   const doubles = first === second
   const player = current(next)
   next.lastDice = dice
+  next.effects.push({ type: 'dice', playerId: player.id, dice: [...dice] })
   next.lastCard = null
   next.turnPhase = 'END'
   record(next, `${player.name} tung ${first} và ${second}${doubles ? ' (đôi)' : ''}.`)
@@ -357,7 +430,7 @@ export function rollDiceAndMove(state: GameState, diceOverride?: Dice): GameStat
     }
     if (!doubles) charge(next, player, JAIL_FINE, 'tiền phạt ra tù', 'bank')
     if (player.bankrupt) return next
-    clearJail(player)
+    clearJail(next, player)
     record(next, `${player.name} ra tù.`)
   } else {
     next.consecutiveDoubles = doubles ? next.consecutiveDoubles + 1 : 0
@@ -379,17 +452,18 @@ export function buyProperty(state: GameState): GameState {
   if (state.turnPhase !== 'BUY' || !('price' in space) || state.properties[space.index]
     || player.cash < space.price) return state
 
-  const next = structuredClone(state)
-  current(next).cash -= space.price
+  const next = beginAction(state)
+  adjustCash(next, current(next), -space.price)
   next.properties[space.index] = { ownerId: player.id, buildings: 0, mortgaged: false }
+  next.effects.push({ type: 'buy', playerId: player.id, index: space.index })
   next.turnPhase = 'END'
-  record(next, `${player.name} mua ${space.name} với giá ${currency.format(space.price)}.`)
+  record(next, `${player.name} mua ${space.name} với giá ${formatMoney(space.price)}.`)
   finishIfWon(next)
   return next
 }
 
 function ownedProperty(state: GameState, index: number) {
-  if (state.turnPhase === 'FINISHED' || state.turnPhase === 'AWAITING_TILE_SELECTION'
+  if (state.trade || state.turnPhase === 'AUCTION' || state.turnPhase === 'FINISHED' || state.turnPhase === 'AWAITING_TILE_SELECTION'
     || current(state).bankrupt) return
   const space = board[index]
   const ownership = state.properties[index]
@@ -407,9 +481,9 @@ export function buildHouse(state: GameState, index: number): GameState {
       !asset.mortgaged && asset.buildings >= ownership.buildings
     ))) return state
 
-  const next = structuredClone(state)
-  next.properties[index]!.buildings++
-  current(next).cash -= space.houseCost
+  const next = beginAction(state)
+  changeBuildings(next, index, 1)
+  adjustCash(next, current(next), -space.houseCost)
   const building = ownership.buildings === 4 ? 'khách sạn' : 'nhà'
   record(next, `${current(next).name} xây ${building} ở ${space.name}.`)
   return next
@@ -420,9 +494,9 @@ export function sellHouse(state: GameState, index: number): GameState {
   if (!owned || owned.space.type !== 'property'
     || !canSellBuilding(state, owned.space, owned.ownership.ownerId, owned.ownership.buildings)) return state
 
-  const next = structuredClone(state)
-  next.properties[index]!.buildings--
-  current(next).cash += owned.space.houseCost / 2
+  const next = beginAction(state)
+  changeBuildings(next, index, -1)
+  adjustCash(next, current(next), owned.space.houseCost / 2)
   const building = owned.ownership.buildings === 5 ? 'khách sạn' : 'nhà'
   record(next, `${current(next).name} bán ${building} ở ${owned.space.name}.`)
   return next
@@ -433,10 +507,10 @@ export function mortgageProperty(state: GameState, index: number): GameState {
   if (!owned || owned.ownership.mortgaged || (owned.space.type === 'property'
     && ownedGroup(state, owned.space, owned.ownership.ownerId).some(peer => peer.buildings > 0))) return state
 
-  const next = structuredClone(state)
-  next.properties[index]!.mortgaged = true
-  current(next).cash += owned.space.mortgageValue
-  record(next, `${current(next).name} thế chấp ${owned.space.name} và nhận ${currency.format(owned.space.mortgageValue)}.`)
+  const next = beginAction(state)
+  setMortgage(next, index, true)
+  adjustCash(next, current(next), owned.space.mortgageValue)
+  record(next, `${current(next).name} thế chấp ${owned.space.name} và nhận ${formatMoney(owned.space.mortgageValue)}.`)
   return next
 }
 
@@ -446,39 +520,104 @@ export function unmortgageProperty(state: GameState, index: number): GameState {
   const price = owned.space.mortgageValue * 110 / 100
   if (current(state).cash < price) return state
 
-  const next = structuredClone(state)
-  next.properties[index]!.mortgaged = false
-  current(next).cash -= price
-  record(next, `${current(next).name} chuộc ${owned.space.name} với giá ${currency.format(price)}.`)
+  const next = beginAction(state)
+  setMortgage(next, index, false)
+  adjustCash(next, current(next), -price)
+  record(next, `${current(next).name} chuộc ${owned.space.name} với giá ${formatMoney(price)}.`)
   finishIfWon(next)
   return next
 }
 
 export function payJailFine(state: GameState): GameState {
-  if (state.turnPhase !== 'ROLL' || !current(state).inJail || current(state).cash < JAIL_FINE) return state
-  const next = structuredClone(state)
-  current(next).cash -= JAIL_FINE
-  clearJail(current(next))
-  record(next, `${current(next).name} nộp ${currency.format(JAIL_FINE)} để ra tù.`)
+  if (state.trade || state.turnPhase !== 'ROLL' || !current(state).inJail || current(state).cash < JAIL_FINE) return state
+  const next = beginAction(state)
+  adjustCash(next, current(next), -JAIL_FINE)
+  clearJail(next, current(next))
+  record(next, `${current(next).name} nộp ${formatMoney(JAIL_FINE)} để ra tù.`)
   return next
 }
 
 export function useJailCard(state: GameState): GameState {
-  if (state.turnPhase !== 'ROLL' || !current(state).inJail || current(state).jailCards === 0) return state
-  const next = structuredClone(state)
+  if (state.trade || state.turnPhase !== 'ROLL' || !current(state).inJail || current(state).jailCards === 0) return state
+  const next = beginAction(state)
   current(next).jailCards--
-  clearJail(current(next))
+  clearJail(next, current(next))
   record(next, `${current(next).name} dùng thẻ ra tù.`)
   return next
 }
 
-export function endTurn(state: GameState): GameState {
-  if (state.turnPhase !== 'BUY' && state.turnPhase !== 'END') return state
-  const next = structuredClone(state)
-  if (state.turnPhase === 'BUY') {
-    const player = current(next)
-    record(next, `${player.name} bỏ qua quyền mua ${board[player.position].name}.`)
+export const BID_INCREMENT = 10_000_000
+
+function startAuction(state: GameState): GameState {
+  const player = current(state)
+  const space = board[player.position]
+  if (!('price' in space) || state.properties[space.index] || player.bankrupt) return state
+  const next = beginAction(state)
+  const split = state.currentPlayer + 1
+  const bidders = [...state.players.slice(split), ...state.players.slice(0, split)]
+    .filter(candidate => !candidate.bankrupt).map(candidate => candidate.id)
+  next.auction = { index: space.index, highestBid: 0, highestBidderId: null, bidders, turn: 0 }
+  next.turnPhase = 'AUCTION'
+  next.effects.push({ type: 'auction_start', playerId: player.id, index: space.index })
+  record(next, `${player.name} bỏ qua quyền mua ${space.name}. Bắt đầu đấu giá.`)
+  return next
+}
+
+function advanceAuction(next: GameState): GameState {
+  const auction = next.auction!
+  const { index, bidders, highestBid, highestBidderId } = auction
+  if (bidders.length > 1 || (bidders.length === 1 && bidders[0] !== highestBidderId)) {
+    auction.turn %= bidders.length
+    return next
   }
+
+  next.auction = null
+  next.turnPhase = 'END'
+  next.effects.push({ type: 'auction_result', index, playerId: highestBidderId, amount: highestBid })
+  const name = board[index].name
+  if (highestBidderId === null) {
+    record(next, `Không ai trả giá. ${name} vẫn thuộc ngân hàng.`)
+  } else {
+    const winner = next.players[highestBidderId]
+    adjustCash(next, winner, -highestBid)
+    next.properties[index] = { ownerId: winner.id, buildings: 0, mortgaged: false }
+    next.effects.push({ type: 'buy', playerId: winner.id, index })
+    record(next, `${winner.name} thắng đấu giá ${name} với giá ${formatMoney(highestBid)}.`)
+    finishIfWon(next)
+  }
+  return next
+}
+
+export function placeBid(state: GameState, amount: number): GameState {
+  if (state.turnPhase !== 'AUCTION' || !state.auction || !Number.isSafeInteger(amount)
+    || amount < state.auction.highestBid + BID_INCREMENT) return state
+  const player = state.players[actingPlayerId(state)]
+  if (amount > player.cash) return state
+  const next = beginAction(state)
+  const auction = next.auction!
+  auction.highestBid = amount
+  auction.highestBidderId = player.id
+  auction.turn++
+  next.effects.push({ type: 'bid', index: auction.index, playerId: player.id, amount })
+  record(next, `${player.name} trả ${formatMoney(amount)} cho ${board[auction.index].name}.`)
+  return advanceAuction(next)
+}
+
+export function passBid(state: GameState): GameState {
+  if (state.turnPhase !== 'AUCTION' || !state.auction) return state
+  const next = beginAction(state)
+  const auction = next.auction!
+  const [playerId] = auction.bidders.splice(auction.turn, 1)
+  next.effects.push({ type: 'pass', index: auction.index, playerId })
+  record(next, `${next.players[playerId].name} bỏ đấu giá ${board[auction.index].name}.`)
+  return advanceAuction(next)
+}
+
+export function endTurn(state: GameState): GameState {
+  if (state.trade) return state
+  if (state.turnPhase === 'BUY') return startAuction(state)
+  if (state.turnPhase !== 'END') return state
+  const next = beginAction(state)
   next.turnPhase = 'ROLL'
   if (!next.extraRoll) {
     do {
@@ -493,4 +632,96 @@ export function endTurn(state: GameState): GameState {
   next.lastDice = null
   next.lastCard = null
   return next
+}
+
+export function tradeBlockReason(state: GameState, ownerId: number, index: number) {
+  const space = board[index]
+  if (!Number.isInteger(index) || !space || !('price' in space)
+    || state.properties[index]?.ownerId !== ownerId) return 'Không thuộc người đưa'
+  if (space.type === 'property' && group(space).some(peer => state.properties[peer.index]?.buildings)) {
+    return 'Bộ màu còn nhà hoặc khách sạn'
+  }
+}
+
+function validSide(state: GameState, player: Player, side: TradeSide) {
+  return !!side && Array.isArray(side.properties)
+    && new Set(side.properties).size === side.properties.length
+    && side.properties.every(index => !tradeBlockReason(state, player.id, index))
+    && Number.isSafeInteger(side.cash) && side.cash >= 0 && side.cash <= player.cash
+    && Number.isSafeInteger(side.jailCards) && side.jailCards >= 0 && side.jailCards <= player.jailCards
+    && (side.properties.length > 0 || side.cash > 0 || side.jailCards > 0)
+}
+
+export function isValidTrade(state: GameState, offer: TradeOffer): boolean {
+  if (!offer || (state.turnPhase !== 'ROLL' && state.turnPhase !== 'END')
+    || offer.fromId !== state.currentPlayer || offer.toId === offer.fromId
+    || !Number.isInteger(offer.toId)) return false
+  const from = current(state)
+  const to = state.players[offer.toId]
+  return !!to && !from.bankrupt && !to.bankrupt
+    && validSide(state, from, offer.give) && validSide(state, to, offer.take)
+    && Number.isSafeInteger(from.cash - offer.give.cash + offer.take.cash)
+    && Number.isSafeInteger(to.cash - offer.take.cash + offer.give.cash)
+}
+
+export function proposeTrade(state: GameState, offer: TradeOffer): GameState {
+  if (state.trade || !isValidTrade(state, offer)) return state
+  const next = beginAction(state)
+  next.trade = structuredClone(offer)
+  record(next, `${current(state).name} đề nghị giao dịch với ${state.players[offer.toId].name}.`)
+  return next
+}
+
+function transferSide(state: GameState, from: Player, to: Player, side: TradeSide) {
+  for (const index of side.properties) state.properties[index]!.ownerId = to.id
+  from.jailCards -= side.jailCards
+  to.jailCards += side.jailCards
+  adjustCash(state, from, -side.cash)
+  adjustCash(state, to, side.cash)
+  const items = side.properties.map(index => board[index].name)
+  if (side.cash) items.push(formatMoney(side.cash))
+  if (side.jailCards) items.push(`${side.jailCards} thẻ ra tù`)
+  record(state, `${from.name} chuyển cho ${to.name}: ${items.join(', ')}.`)
+}
+
+export function acceptTrade(state: GameState): GameState {
+  if (!state.trade || !isValidTrade(state, state.trade)) return state
+  const { fromId, toId, give, take } = state.trade
+  const next = beginAction(state)
+  next.trade = null
+  const from = next.players[fromId]
+  const to = next.players[toId]
+  record(next, `${to.name} đồng ý giao dịch với ${from.name}.`)
+  transferSide(next, from, to, give)
+  transferSide(next, to, from, take)
+  finishIfWon(next)
+  return next
+}
+
+export function rejectTrade(state: GameState): GameState {
+  if (!state.trade) return state
+  const next = beginAction(state)
+  next.trade = null
+  record(next, `${state.players[state.trade.toId].name} từ chối giao dịch với ${current(state).name}.`)
+  return next
+}
+
+export function applyAction(state: GameState, action: GameAction): GameState {
+  switch (action.kind) {
+    case 'roll': return rollDiceAndMove(state)
+    case 'buy': return buyProperty(state)
+    case 'endTurn': return endTurn(state)
+    case 'build': return buildHouse(state, action.index)
+    case 'sell': return sellHouse(state, action.index)
+    case 'mortgage': return mortgageProperty(state, action.index)
+    case 'unmortgage': return unmortgageProperty(state, action.index)
+    case 'payJailFine': return payJailFine(state)
+    case 'useJailCard': return useJailCard(state)
+    case 'selectTile': return selectTargetTile(state, action.index)
+    case 'placeBid': return placeBid(state, action.amount)
+    case 'passBid': return passBid(state)
+    case 'proposeTrade': return proposeTrade(state, action.offer)
+    case 'acceptTrade': return acceptTrade(state)
+    case 'rejectTrade': return rejectTrade(state)
+  }
 }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Cờ Tỷ Phú Việt Nam</title>
+  <rect width="512" height="512" fill="#163d32"/>
+  <g fill="none" stroke="#fffdf6" stroke-width="23" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="175" y="76" width="162" height="348" rx="19"/>
+    <path d="M175 183H93a19 19 0 0 0-19 19v203a19 19 0 0 0 19 19h82m162-194h82a19 19 0 0 1 19 19v156a19 19 0 0 1-19 19h-82"/>
+    <path d="M124 244v8m0 54v8m264-8v8M227 424v-74h58v74"/>
+    <path stroke="#f6c46b" d="M226 145h4m52 0h4m-60 65h4m52 0h4m-60 65h4m52 0h4"/>
+  </g>
+</svg>

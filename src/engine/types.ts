@@ -2,7 +2,7 @@ export type Dice = [number, number]
 export type Deck = 'community_chest' | 'chance'
 export type Color = 'brown' | 'light_blue' | 'pink' | 'orange' | 'red' | 'yellow' | 'green' | 'dark_blue'
 export type PlayerKind = 'human' | 'bot'
-export type TurnPhase = 'ROLL' | 'BUY' | 'END' | 'FINISHED' | 'AWAITING_TILE_SELECTION'
+export type TurnPhase = 'ROLL' | 'BUY' | 'AUCTION' | 'END' | 'FINISHED' | 'AWAITING_TILE_SELECTION'
 
 interface Space {
   index: number
@@ -62,7 +62,66 @@ export interface Ownership {
   mortgaged: boolean
 }
 
+export interface Auction {
+  index: number
+  highestBid: number
+  highestBidderId: number | null
+  bidders: number[]
+  turn: number
+}
+
+export type GameEffect =
+  | { type: 'auction_start' | 'pass'; playerId: number; index: number }
+  | { type: 'bid'; playerId: number; index: number; amount: number }
+  | { type: 'auction_result'; playerId: number | null; index: number; amount: number }
+  | { type: 'dice'; playerId: number; dice: Dice }
+  | { type: 'move'; playerId: number; from: number; to: number; steps: number }
+  | { type: 'teleport'; playerId: number; from: number; to: number }
+  | { type: 'cash'; playerId: number; amount: number }
+  | { type: 'pot'; amount: number }
+  | { type: 'card'; playerId: number; deck: Deck; text: string }
+  | { type: 'buy'; playerId: number; index: number }
+  | { type: 'build'; playerId: number; index: number; buildings: number }
+  | { type: 'mortgage'; playerId: number; index: number; mortgaged: boolean }
+  | { type: 'jail'; playerId: number; inJail: boolean }
+  | { type: 'bankrupt'; playerId: number }
+  | { type: 'win'; playerId: number }
+
+export interface TradeSide {
+  properties: number[]
+  cash: number
+  jailCards: number
+}
+
+export interface TradeOffer {
+  fromId: number
+  toId: number
+  give: TradeSide
+  take: TradeSide
+}
+
+export type GameAction =
+  | { kind: 'roll' }
+  | { kind: 'buy' }
+  | { kind: 'endTurn' }
+  | { kind: 'build'; index: number }
+  | { kind: 'sell'; index: number }
+  | { kind: 'mortgage'; index: number }
+  | { kind: 'unmortgage'; index: number }
+  | { kind: 'payJailFine' }
+  | { kind: 'useJailCard' }
+  | { kind: 'selectTile'; index: number }
+  | { kind: 'placeBid'; amount: number }
+  | { kind: 'passBid' }
+  | { kind: 'proposeTrade'; offer: TradeOffer }
+  | { kind: 'acceptTrade' }
+  | { kind: 'rejectTrade' }
+
 export interface GameState {
+  trade: TradeOffer | null
+  auction: Auction | null
+  effects: GameEffect[]
+  actionId: number
   players: Player[]
   properties: Partial<Record<number, Ownership>>
   currentPlayer: number

@@ -201,7 +201,6 @@
   font-size: max(3px, 1.1cqi);
   line-height: 1;
   text-shadow: 0 1px 1px #1d201d;
-  animation: board-token-arrive 180ms ease-out;
 }
 
 .board-token[data-active='true'] {
@@ -227,19 +226,33 @@
   display: none;
 }
 
-@keyframes board-token-arrive {
-  from {
-    transform: translateY(-45%) scale(1.15);
-    opacity: .55;
-  }
-  to {
-    transform: translateY(0) scale(1);
-    opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .game-board .board-tile[data-moving] {
+    z-index: 3;
+    box-shadow: inset 0 0 0 2px var(--moving-color), 0 0 8px var(--moving-color);
   }
 }
 
+.token-hop {
+  animation: token-hop calc(140ms * var(--action-scale, 1)) ease-in-out;
+}
+
+@keyframes token-hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.token-fade {
+  animation: token-fade calc(180ms * var(--action-scale, 1)) ease-out;
+}
+
+@keyframes token-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .board-token { animation: none; }
+  .board-token, .token-hop, .token-fade { animation: none; }
 }
 
 .board-center {
@@ -294,4 +307,145 @@
   border-radius: 0.5rem;
   background: transparent;
   color: #163d32;
+}
+
+@keyframes dice-roll {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: translateY(-2px) rotate(-12deg); }
+  75% { transform: translateY(-1px) rotate(12deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hub-dice .die[data-rolling] {
+    animation: dice-roll calc(200ms * var(--action-scale, 1)) ease-in-out infinite;
+  }
+
+  .hub-dice .die[data-rolling]:last-child {
+    animation-direction: reverse;
+  }
+}
+
+.card-scene {
+  width: 100%;
+  perspective: 800px;
+}
+
+.card-turn {
+  display: grid;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+
+.card-turn > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.card-turn .drawn-card {
+  transform: rotateY(180deg);
+}
+
+.card-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  background: #175caa;
+  color: white;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 3px #ffffff50;
+}
+
+.card-back[data-deck='chance'] {
+  background: #ff933d;
+  color: #452007;
+}
+
+@keyframes card-flip {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-turn[data-flipping] {
+    animation: card-flip calc(360ms * var(--action-scale, 1)) ease-in-out calc(300ms * var(--action-scale, 1)) both;
+  }
+}
+
+.rent-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rent-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.35rem;
+}
+
+.rent-table th, .rent-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #d5dece;
+}
+
+.rent-table th {
+  text-align: left;
+  white-space: nowrap;
+  font-weight: inherit;
+}
+
+.rent-table td { text-align: right; }
+.rent-table tr[aria-current] {
+  background: #d5eadb;
+  font-weight: 800;
+}
+
+.rent-note {
+  font-size: 0.8125rem;
+  color: #465e4e;
+}
+
+.button-secondary.board-zoom {
+  display: none;
+}
+
+@media (width < 720px) {
+  .button-secondary.board-zoom {
+    display: flex;
+    margin: 0 auto 8px;
+  }
+
+  .board-viewport {
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: auto;
+    overscroll-behavior-inline: contain;
+    border-radius: 8px;
+    --board-size: max(100%, 502px); /* 11 × 44px + 10 khe + 8px viền và đệm */
+  }
+
+  .board-surface {
+    container-type: inline-size;
+    width: var(--board-size);
+  }
+
+  .board-viewport[data-zoomed='true'] .board-surface {
+    width: calc(2 * var(--board-size));
+  }
+}
+
+@media (width < 720px) {
+  .board-viewport .game-board { overflow: clip; }
+
+  .board-viewport .board-hub {
+    position: sticky;
+    top: 0;
+    left: 0;
+    margin: 0;
+    width: min(100%, calc(100vw - 74px));
+    height: min(100%, calc(100vw - 74px));
+  }
 }

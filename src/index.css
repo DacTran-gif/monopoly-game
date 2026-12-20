@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
   font-family: "Inter", system-ui, sans-serif;
   color: #1d332c;
   background: #f7f4ea;
@@ -596,5 +598,116 @@ button:not(:disabled) {
     grid-template-columns: minmax(0, 1.9fr) minmax(290px, 1fr);
     gap: clamp(14px, 2.1vw, 26px);
     padding-top: 22px;
+  }
+}
+
+.player-balance, .hub-parking {
+  position: relative;
+}
+
+.player-balance .money-label, .hub-parking .money-label {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: 100%;
+  border-radius: 1rem;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #ae2020;
+  background: #ffe3e3;
+  pointer-events: none;
+  animation: money-rise 900ms ease-out forwards;
+}
+
+.money-label[data-gain='true'] {
+  color: #096333;
+  background: #dcfce7;
+}
+
+@keyframes money-rise {
+  from { transform: translateY(0); opacity: 1; }
+  40% { opacity: 1; }
+  to { transform: translateY(-16px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-balance .money-label, .hub-parking .money-label { animation: none; }
+}
+
+.button-secondary.sound-toggle {
+  margin-left: auto;
+  padding: 0;
+  flex: 0 0 40px;
+  min-height: 40px;
+}
+
+@media (max-width: 440px) {
+  .app-header-inner { gap: 6px; }
+  .app-brand .brand-mark { display: none; }
+  .restart-button { padding-inline: 8px; }
+}
+
+.button-secondary.speed-toggle {
+  min-height: 40px;
+  min-width: 6rem;
+  padding-inline: 6px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 560px) {
+  .app-header-inner { gap: 5px; }
+  .app-brand .brand-mark, .restart-button span { display: none; }
+  .button-secondary.restart-button { padding: 0; flex: 0 0 40px; }
+}
+
+.app-shell button:not(.board-tile),
+.app-shell summary,
+.count-option span,
+.color-option,
+.setup-form label:has(input[type="checkbox"]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.app-shell button.speed-toggle:not(.board-tile) { min-width: 6rem; }
+
+@media (width < 720px) {
+  .setup-form, .setup-player, .setup-form fieldset { min-width: 0; }
+  .app-header-inner { flex-wrap: wrap; }
+  .app-brand { min-width: 0; flex: 1; justify-content: flex-start; }
+  .app-brand span:last-child { line-height: 1.1; }
+  .game-layout { gap: 8px; padding-bottom: 0; }
+  .player-panel, .player-panel .turn-panel { display: contents; }
+  .turn-panel > .panel-heading { border-radius: 12px 12px 0 0; }
+  .turn-panel > .player-overview, .current-player-assets {
+    min-width: 0;
+    background: #fffdf5;
+    border-radius: 8px;
+  }
+
+  .player-panel .turn-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    order: 1;
+    min-width: 0;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 5px;
+    padding: 8px 5px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+    background: #fffdf5;
+    box-shadow: 0 -3px 14px #163d3226;
+  }
+
+  .turn-controls .roll-control { grid-column: auto; }
+  .turn-controls > button {
+    padding: 5px 2px;
+    font-size: 0.78rem;
+    line-height: 1.15;
+    flex-direction: column;
+    gap: 3px;
   }
 }
