@@ -75,3 +75,14 @@
   outline: 2px solid var(--burgundy);
   outline-offset: 2px;
 }
+
+.room-input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: white;
+}

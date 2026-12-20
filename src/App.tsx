@@ -1,19 +1,57 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Building2, RotateCcw } from 'lucide-react'
+import { UpdateNotice } from './components/UpdateNotice'
+import { enableAudio, muteAudio, playEffectSound } from './audio/sounds'
+import { actionScale, botDelays, nextBotSpeed, readBotSpeed } from './animation/botSpeed'
+import { useEffectPlayer } from './animation/useEffectPlayer'
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
+import { Building2, Gauge, House, Volume2, VolumeX } from 'lucide-react'
 import { Board } from './components/Board'
 import { BoardCenter } from './components/BoardCenter'
 import { GameSetup, type PlayerSetup } from './components/GameSetup'
 import { PlayerPanel } from './components/PlayerPanel'
 import { getBotAction } from './engine/botAI'
-import { initGame, selectTargetTile } from './engine/gameEngine'
-import type { GameState } from './engine/types'
+import { actingPlayerId, applyAction, initGame } from './engine/gameEngine'
+import type { GameAction } from './engine/types'
+import { popHistory, pushHistory } from './history'
 import { loadSession, saveSession, type Session } from './savedGame'
 
-const botDelay = 650
+
+const settingsKey = 'monopoly_settings_v1'
+
+function readSettings() {
+  try {
+    const settings = JSON.parse(localStorage.getItem(settingsKey) ?? '{}')
+    return settings && typeof settings === 'object' ? settings : {}
+  } catch {
+    return {}
+  }
+}
 
 export default function App() {
+  const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false)
+  const [botSpeed, setBotSpeed] = useState(() => readBotSpeed(readSettings().botSpeed))
+  const [allowUndo, setAllowUndo] = useState(() => readSettings().allowUndo !== false)
+  const [history, setHistory] = useState<Session[]>([])
+  const [undoCount, setUndoCount] = useState(0)
+  const [scale, setScale] = useState(1)
+  const SoundIcon = soundEnabled ? Volume2 : VolumeX
+
+  function toggleSound() {
+    const enabled = !soundEnabled
+    if (enabled) enableAudio()
+    else muteAudio()
+    setSoundEnabled(enabled)
+  }
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(settingsKey, JSON.stringify({ ...readSettings(), soundEnabled, botSpeed, allowUndo }))
+    } catch {
+      // Vẫn áp dụng lựa chọn trong phiên này nếu không thể lưu.
+    }
+  }, [soundEnabled, botSpeed, allowUndo])
+
   const [session, setSession] = useState<Session | null>(() => loadSession())
-  const [playing, setPlaying] = useState(false)
+  const [inGame, setInGame] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const activeSession = useRef<Session | null>(null)
 
@@ -23,47 +61,70 @@ export default function App() {
     setSession(next)
   }, [])
 
-  const applyAction = useCallback((previous: Session, action: (state: GameState) => GameState) => {
+  const dispatchAction = useCallback((previous: Session, action: GameAction) => {
     if (activeSession.current !== previous) return
-    const game = action(previous.game)
-    if (game !== previous.game) updateSession({ ...previous, game })
-  }, [updateSession])
+    const game = applyAction(previous.game, action)
+    if (game === previous.game) return
+    // Chốt tốc độ theo người thực hiện trước khi hành động chuyển lượt.
+    const actor = previous.game.players[actingPlayerId(previous.game)]
+    if (allowUndo && actor.kind === 'human') {
+      setHistory(stack => pushHistory(stack, previous))
+    }
+    setScale(actionScale(botSpeed, actor.kind === 'bot'))
+    updateSession({ ...previous, game })
+  }, [updateSession, botSpeed, allowUndo])
+
+  const { playing, positions, cash, currentEffect, changes, pot } = useEffectPlayer(
+    inGame && session ? session.game : null, playEffectSound, scale,
+  )
 
   useEffect(() => {
-    if (!playing || !session) return
+    if (playing || !inGame || !session) return
     const action = getBotAction(session.game)
     if (!action) return
-    const timeout = window.setTimeout(() => applyAction(session, action), botDelay)
+    const timeout = window.setTimeout(() => dispatchAction(session, action), botDelays[botSpeed])
     return () => window.clearTimeout(timeout)
-  }, [applyAction, playing, session])
+  }, [dispatchAction, botSpeed, playing, inGame, session])
 
   function startGame(players: PlayerSetup[]) {
+    setHistory([])
     updateSession({
       game: initGame(players.map(player => player.name), Date.now(), players.map(player => player.kind)),
       tokenColors: players.map(player => player.color),
     })
-    setPlaying(true)
+    setInGame(true)
   }
 
   function resumeGame() {
     if (session) {
+      if (!allowUndo) setHistory([])
       activeSession.current = session
-      setPlaying(true)
+      setInGame(true)
     }
   }
 
   function returnToSetup() {
     activeSession.current = null
-    setPlaying(false)
+    setInGame(false)
   }
 
-  function play(action: (state: GameState) => GameState) {
+  function play(action: GameAction) {
     const previous = activeSession.current
-    if (!previous || previous.game.players[previous.game.currentPlayer].kind === 'bot') return
-    applyAction(previous, action)
+    if (playing || !previous || previous.game.players[actingPlayerId(previous.game)].kind === 'bot') return
+    dispatchAction(previous, action)
   }
 
-  const active = playing ? session : null
+  function undo() {
+    if (!allowUndo || playing || !session || session.game.winnerId !== null || activeSession.current !== session) return
+    const previous = popHistory(history)
+    if (!previous.session) return
+    setHistory(previous.stack)
+    // Dựng lại bàn cờ để không phát hoạt ảnh đi ngược về vị trí cũ.
+    setUndoCount(count => count + 1)
+    updateSession(previous.session)
+  }
+
+  const active = inGame ? session : null
   let savedGameSummary: string | undefined
   if (session) {
     const { players, currentPlayer, winnerId } = session.game
@@ -72,16 +133,26 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" onClickCapture={soundEnabled ? enableAudio : undefined}>
+      <UpdateNotice />
       <header className="app-header">
         <div className="app-header-inner">
           <div className="app-brand">
             <span className="brand-mark"><Building2 size={20} aria-hidden="true" /></span>
             <span>Monopoly Game</span>
           </div>
+          <button type="button" className="button-secondary sound-toggle" onClick={toggleSound}
+            aria-label="Âm thanh" aria-pressed={soundEnabled} title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}>
+            <SoundIcon size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="button-secondary speed-toggle"
+            onClick={() => setBotSpeed(nextBotSpeed)}
+            aria-label={`Tốc độ bot: ${botSpeed}`} title={`Tốc độ bot: ${botSpeed}`}>
+            <Gauge size={18} aria-hidden="true" /> {botSpeed}
+          </button>
           {active && (
-            <button type="button" className="button-secondary restart-button" onClick={returnToSetup}>
-              <RotateCcw size={16} aria-hidden="true" /> Ván mới
+            <button type="button" aria-label="Màn hình chính" className="button-secondary restart-button" onClick={returnToSetup}>
+              <House size={16} aria-hidden="true" /> <span>Màn hình chính</span>
             </button>
           )}
         </div>
@@ -94,15 +165,18 @@ export default function App() {
       )}
 
       {active ? (
-        <main className="game-layout" aria-label="Ván Cờ Tỷ Phú Việt Nam">
-          <Board game={active.game} tokenColors={active.tokenColors}
-            onSelectTile={tileId => play(state => selectTargetTile(state, tileId))}>
-            <BoardCenter game={active.game} />
+        <main style={{ '--action-scale': scale } as CSSProperties} className="game-layout" aria-label="Ván Cờ Tỷ Phú Việt Nam">
+          <Board key={undoCount} positions={positions} playing={playing} game={active.game} tokenColors={active.tokenColors}
+            onAction={play}>
+            <BoardCenter changes={changes} pot={pot} game={active.game} currentEffect={currentEffect} playing={playing} />
           </Board>
-          <PlayerPanel game={active.game} tokenColors={active.tokenColors} onAction={play} />
+          <PlayerPanel onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
+            changes={changes} cash={cash} playing={playing} game={active.game} tokenColors={active.tokenColors} onAction={play} />
         </main>
       ) : (
-        <GameSetup onStart={startGame} onResume={session ? resumeGame : undefined}
+        <GameSetup botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
+          onStart={startGame} onResume={session ? resumeGame : undefined}
+          hasUnfinishedGame={session?.game.winnerId === null}
           savedGameSummary={savedGameSummary} />
       )}
     </div>

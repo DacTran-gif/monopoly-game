@@ -1,1 +1,44 @@
-# monopoly-game
+# Cờ Tỷ Phú Việt Nam
+
+Cờ Tỷ Phú Việt Nam là trò chơi mua bán bất động sản dành cho 2–6 người chơi. Bạn có thể chơi cùng bạn bè hoặc đấu với máy, mua đất ở các địa danh Việt Nam, xây nhà và thu tiền thuê để tăng tổng tài sản. [Chơi ngay trên trình duyệt](https://monopoly-game-ruddy.vercel.app).
+
+## Cài đặt và chạy
+
+Cài Node.js và npm, sau đó mở terminal tại thư mục gốc của dự án.
+
+| Lệnh | Công dụng |
+| --- | --- |
+| `npm install` | Cài các thư viện của dự án. |
+| `npm run dev` | Khởi động máy chủ phát triển. Mở địa chỉ Vite hiển thị trong terminal để chơi thử. |
+| `npm test` | Chạy bộ kiểm thử bằng Vitest. |
+| `npm run build` | Kiểm tra kiểu dữ liệu TypeScript và tạo bản phát hành trong thư mục `dist/`. |
+
+## Chơi online
+
+Sao chép `.env.example` thành `.env.local`. Điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` của dự án Supabase cho phép kênh Realtime công khai. Chỉ dùng khóa publishable vì Vite đưa các biến này vào mã trình duyệt. Khởi động lại Vite hoặc build lại sau khi cấu hình. Thiếu một trong hai biến thì trò chơi chỉ hiện chế độ trên cùng thiết bị.
+
+Chọn **Tạo phòng online** và gửi mã sáu ký tự cho bạn bè. Người khác chọn **Vào phòng** rồi nhập mã. Chủ phòng có thể thêm ghế bot và bấm **Bắt đầu** để chốt 2–6 ghế. Chủ phòng xử lý thao tác, chạy bot và lưu ván riêng trên trình duyệt của mình. Khách nhận trạng thái qua Realtime và chỉ thao tác khi được quyền. Người vào sau khi chốt ghế chỉ có thể xem. Không có hoàn tác trong ván online.
+
+Tải lại cùng tab để kết nối lại và khôi phục ghế. Khi chủ phòng mất kết nối, khách tạm dừng cho đến khi chủ phòng trở lại. Chọn **Rời phòng** để xóa thông tin phòng khỏi tab.
+
+Phòng dùng Supabase Presence và Broadcast công khai, phù hợp để chơi với người quen. Mã phòng và mã trình duyệt không xác thực danh tính hay cấp quyền phía máy chủ.
+
+## Cấu trúc thư mục
+
+- [`src/engine/`](src/engine/) chứa luật chơi, logic điều khiển máy và các bài kiểm thử.
+- [`src/data/`](src/data/) định nghĩa các ô trên bàn cờ, giá mua, mức thuê và các thẻ Cơ Hội, Khí Vận.
+- [`src/components/`](src/components/) chứa màn hình thiết lập ván, bàn cờ và bảng điều khiển người chơi.
+
+## Luật riêng của game
+
+| Quy tắc | Cách áp dụng |
+| --- | --- |
+| Tiền khởi đầu | Mỗi người nhận **1.000.000.000đ** khi bắt đầu ván. |
+| Lương qua Xuất Phát | Nhận **100.000.000đ** khi đi qua hoặc dừng tại ô Xuất Phát. |
+| Tiền phạt ra tù | Người chơi có thể nộp **100.000.000đ** để ra tù. |
+| Điều kiện thắng | Bạn thắng ngay khi tổng tài sản đạt **3.000.000.000đ** hoặc khi bạn là người cuối cùng chưa phá sản. Tổng tài sản gồm tiền mặt, giá mua các tài sản chưa thế chấp và chi phí xây các công trình hiện có. |
+| Xây nhà | Có thể xây ngay khi mua đất, dù chưa sở hữu đủ bộ màu. Nếu sở hữu nhiều ô cùng màu, bạn phải xây đều bằng cách chọn ô có ít nhà nhất trong số đó. Các ô cùng màu bạn sở hữu đều phải chưa thế chấp. |
+| Tiền thuê đất trống | Khi bạn sở hữu trọn bộ màu và tất cả các ô trong bộ đều chưa xây, tiền thuê mỗi ô bằng **1,5 lần** mức thuê đất trống. |
+| Quỹ Bãi Đỗ Xe | Tiền thuế, tiền phạt nộp ngân hàng theo thẻ và phí bảo trì theo thẻ được cộng vào quỹ. Người dừng tại ô Bãi Đỗ Xe Miễn Phí nhận toàn bộ số tiền trong quỹ, sau đó quỹ trở về **0đ**. |
+
+Các mức tiền và điều kiện áp dụng được định nghĩa trong [`boardData.ts`](src/data/boardData.ts) và [`gameEngine.ts`](src/engine/gameEngine.ts).

@@ -1,6 +1,11 @@
 # Quy tắc dự án Monopoly Game
-- Tech stack: Vite + React + TypeScript + Tailwind CSS + Capacitor.
+- Tech stack: Vite 6, React 19, TypeScript, Tailwind CSS 4, Vitest, lucide-react.
 - `src/engine/`: Toàn bộ logic luật chơi thuần TypeScript, không import React.
 - `src/data/`: Dữ liệu 40 ô bàn cờ và thẻ Cơ Hội, Khí Vận.
 - `src/components/`: Giao diện ưu tiên màn hình dọc (Mobile-first).
+- Mọi chữ hiển thị cho người chơi phải viết bằng tiếng Việt.
+- Các hàm trong `src/engine/` nhận `GameState` và trả về `GameState` mới, không sửa state đầu vào. Nếu thao tác không hợp lệ, trả lại đúng đối tượng state đầu vào.
+- Mỗi luật mới hoặc mỗi lần sửa luật phải có test trong `src/engine/__tests__/`.
+- Khi đổi cấu trúc `GameState`, phải tăng `saveVersion` trong `src/savedGame.ts`, cập nhật `isGameState` và thêm hàm chuyển ván đã lưu từ phiên bản cũ sang phiên bản mới.
+- Không thêm thư viện mới khi prompt không yêu cầu.
 - Luôn chạy `npm run build` và `npm test` (nếu có) để kiểm tra sạch lỗi trước khi hoàn tất.
