@@ -10,6 +10,8 @@ interface Space {
 }
 
 export interface Land extends Space {
+  region: 'bac' | 'trung' | 'nam' | 'tnb'
+  landmark?: 'hue' | 'hoian' | 'benthanh' | 'hoankiem' | 'nguyenhue'
   type: 'property'
   color: Color
   price: number

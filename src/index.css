@@ -289,9 +289,9 @@ button:not(:disabled) {
 .board-hub {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
   justify-items: center;
-  align-content: stretch;
+  align-content: center;
   align-items: start;
   gap: clamp(4px, 1.35vw, 12px);
   width: min(100%, 460px);
@@ -446,8 +446,7 @@ button:not(:disabled) {
   line-height: 1.25;
 }
 
-.drawn-card-title,
-.game-feed h2 {
+.drawn-card-title {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -455,26 +454,25 @@ button:not(:disabled) {
 }
 
 .game-feed {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-row: 4;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid #b8ccba;
-  border-radius: 7px;
-  background: #f8f9ef;
-  font-size: clamp(0.62rem, 2.6vw, 0.9rem);
-  line-height: 1.35;
+  background: #fffdf6;
+  border: 1px solid #d9d7c8;
+  border-radius: 12px;
+  font-size: .9rem;
+  line-height: 1.4;
 }
-
-.game-feed h2 {
+.game-feed summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
   color: #244f3f;
-  padding: 4px 7px;
-  border-bottom: 1px solid #d8e3d5;
+  font-weight: 800;
+  cursor: pointer;
 }
-
+.game-feed .asset-chevron { margin-left: auto; }
 .game-feed-scroll {
+  max-height: 14rem;
+  padding: 0 8px 8px;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -710,4 +708,33 @@ button:not(:disabled) {
     flex-direction: column;
     gap: 3px;
   }
+}
+
+.board-area { min-width: 0; }
+.board-status {
+  display: grid;
+  width: fit-content;
+  max-width: min(100%, 30rem);
+  padding: 9px 15px;
+  margin-bottom: 6px;
+  border: 1px solid #b99c62;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #3a2614;
+  overflow-wrap: anywhere;
+}
+.board-status small { color: #6b4a2e; font-size: .66rem; font-weight: 800; letter-spacing: .1em; }
+.board-status strong { display: flex; gap: 7px; align-items: center; color: #163d32; }
+.board-status i { flex: 0 0 12px; height: 12px; border-radius: 50%; }
+.board-status p, .mobile-latest { font-size: .84rem; }
+.mobile-latest { display: none; }
+.button-secondary.mode-toggle { min-width: 7.2rem; padding: 0 8px; font-size: .82rem; white-space: nowrap; }
+@media (width < 720px) {
+  .app-header-inner { gap: 5px; padding-inline: 8px; }
+  .app-brand { flex-basis: 100%; }
+  .app-header-inner .sound-toggle { margin-left: 0; }
+}
+@media (width < 600px) {
+  .board-status { display: none; }
+  .mobile-latest { display: block; padding: 0 14px 10px; overflow-wrap: anywhere; background: #fffdf5; }
 }

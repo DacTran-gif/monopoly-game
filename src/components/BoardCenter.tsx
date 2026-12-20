@@ -1,7 +1,7 @@
 import type { MoneyChange } from '../animation/useEffectPlayer'
 import { MoneyLabels } from './MoneyLabels'
 import { useLayoutEffect, useState } from 'react'
-import { Activity, CircleParking, Layers2, Plane } from 'lucide-react'
+import { CircleParking, Layers2, Plane } from 'lucide-react'
 import type { GameEffect, GameState } from '../engine/types'
 import { DiceFace } from './DiceFace'
 import { formatMoney } from '../shared/money'
@@ -15,7 +15,7 @@ interface BoardCenterProps {
 }
 
 export function BoardCenter({ changes, pot, game, currentEffect, playing }: BoardCenterProps) {
-  const { lastDice, lastCard, events } = game
+  const { lastDice, lastCard } = game
   const [settledDice, setSettledDice] = useState(lastDice)
   const rolling = currentEffect?.type === 'dice'
 
@@ -79,7 +79,7 @@ export function BoardCenter({ changes, pot, game, currentEffect, playing }: Boar
               <div className="card-turn" data-flipping={drawing ? true : undefined}
                 key={drawing ? game.effects.indexOf(drawing) : 'settled'}>
                 <div className="card-back" data-deck={card.deck} aria-hidden="true">
-                  <Layers2 size={18} /> {deckName}
+                  <Layers2 size={18} aria-hidden="true" /> {deckName}
                 </div>
                 <article className="drawn-card" aria-label="Thẻ vừa rút">
                   <div className="drawn-card-title">
@@ -93,16 +93,6 @@ export function BoardCenter({ changes, pot, game, currentEffect, playing }: Boar
           )}
         </div>
       )}
-
-      <section className="game-feed" aria-label="Diễn biến ván chơi">
-        <h2><Activity size={15} aria-hidden="true" /> Diễn biến</h2>
-        <div className="sr-only" role="status">{events.at(-1)}</div>
-        <div className="game-feed-scroll" tabIndex={0}>
-          {events.length === 0
-            ? <p>Sẵn sàng tung xúc xắc.</p>
-            : <ol>{[...events].reverse().map((event, index) => <li key={index}>{event}</li>)}</ol>}
-        </div>
-      </section>
     </div>
   )
 }

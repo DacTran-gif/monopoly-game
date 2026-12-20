@@ -62,7 +62,7 @@ export function OnlineLobby({ mode, onEnter, onExit }: {
           <label className="color-option" key={item.value} title={item.name}>
             <input type="radio" name="color" aria-label={item.name} checked={color === item.value}
               onChange={() => setColor(item.value)} />
-            <span style={{ backgroundColor: item.value }}>{color === item.value && <Check size={14} />}</span>
+            <span style={{ backgroundColor: item.value }}>{color === item.value && <Check size={14} aria-hidden="true" />}</span>
           </label>
         ))}
       </fieldset>

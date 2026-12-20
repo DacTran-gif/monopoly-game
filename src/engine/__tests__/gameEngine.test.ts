@@ -655,3 +655,21 @@ describe('actingPlayerId', () => {
     expect(actingPlayerId(state)).toBe(state.currentPlayer)
   })
 })
+
+describe('Dữ liệu mô hình bàn cờ 3D', () => {
+  const lands = board.filter(space => space.type === 'property')
+
+  it('gán đúng miền cho cả 22 ô đất', () => {
+    expect(lands).toHaveLength(22)
+    const indices = (region: string) => lands.filter(land => land.region === region).map(land => land.index)
+    expect(indices('bac')).toEqual([1, 3, 11, 18, 24, 31, 32, 37])
+    expect(indices('trung')).toEqual([6, 13, 14, 16, 19, 26])
+    expect(indices('nam')).toEqual([21, 23, 27, 29, 34, 39])
+    expect(indices('tnb')).toEqual([8, 9])
+  })
+
+  it('chỉ có năm công trình đặc trưng và đúng vị trí', () => {
+    expect(lands.filter(land => land.landmark !== undefined).map(land => [land.index, land.landmark]))
+      .toEqual([[13, 'hue'], [14, 'hoian'], [34, 'benthanh'], [37, 'hoankiem'], [39, 'nguyenhue']])
+  })
+})

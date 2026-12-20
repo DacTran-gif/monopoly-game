@@ -3,8 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { actionScale, botDelays, type BotSpeed } from '../animation/botSpeed'
 import { useEffectPlayer } from '../animation/useEffectPlayer'
 import { playEffectSound } from '../audio/sounds'
-import { Board } from '../components/Board'
-import { BoardCenter } from '../components/BoardCenter'
+import { GameBoard } from '../components/GameBoard'
 import { PlayerPanel } from '../components/PlayerPanel'
 import { chooseBotAction } from '../engine/botAI'
 import { actingPlayerId } from '../engine/gameEngine'
@@ -42,7 +41,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [scale, setScale] = useState(1)
-  const { playing, positions, cash, pot, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale)
+  const { playing, positions, cash, pot, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
 
   function send(event: 'state' | 'action' | 'sync', payload: object) {
     void connection.send({ type: 'broadcast', event, payload }).then(result => {
@@ -145,9 +144,8 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
       </section>
       {session && (
         <main className="game-layout" style={{ '--action-scale': scale } as CSSProperties}>
-          <Board game={session.game} tokenColors={session.tokenColors} positions={positions} playing={locked} onAction={play}>
-            <BoardCenter game={session.game} changes={changes} pot={pot} currentEffect={currentEffect} playing={playing} />
-          </Board>
+          <GameBoard game={session.game} tokenColors={session.tokenColors} positions={positions}
+            playing={playing} locked={locked} onAction={play} changes={changes} pot={pot} currentEffect={currentEffect} />
           <PlayerPanel game={session.game} tokenColors={session.tokenColors} cash={cash} changes={changes}
             hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked} />
         </main>

@@ -34,7 +34,7 @@ function SetupIllustration() {
       <div className="art-circle" />
       <div className="art-board">
         <div className="art-board-field">
-          <Building2 size={54} strokeWidth={1.4} />
+          <Building2 aria-hidden="true" size={54} strokeWidth={1.4} />
         </div>
       </div>
       <div className="art-deed art-deed-back">
@@ -43,7 +43,7 @@ function SetupIllustration() {
         <span />
       </div>
       <div className="art-deed">
-        <Building2 size={26} strokeWidth={1.6} />
+        <Building2 aria-hidden="true" size={26} strokeWidth={1.6} />
         <span />
         <span />
         <span />

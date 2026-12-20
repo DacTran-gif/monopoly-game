@@ -1,13 +1,10 @@
-import { useId, useRef, useState } from 'react'
+import { useState } from 'react'
+import { BoardTileDialog, tilePosition, tileInfo } from './BoardTileDialog'
 import type { CSSProperties, ReactNode } from 'react'
-import { flushSync } from 'react-dom'
-import {
-  ArrowBigLeft, Building2, CircleHelp, CircleParking,
-  ZoomIn, ZoomOut, House, Landmark, LockKeyhole, PackageOpen, Waves, X,
-} from 'lucide-react'
-import { board, START_SALARY } from '../data/boardData'
-import { rentTable } from '../engine/gameEngine'
-import type { BoardSpace, Color, GameAction, GameState } from '../engine/types'
+import { spaceIcons } from './spaceIcons'
+import { Building2, ZoomIn, ZoomOut, House } from 'lucide-react'
+import { board } from '../data/boardData'
+import type { Color, GameAction, GameState } from '../engine/types'
 import { formatMoney } from '../shared/money'
 import './board.css'
 
@@ -20,31 +17,6 @@ const landColors: Record<Color, string> = {
   yellow: '#d4b34b',
   green: '#658d62',
   dark_blue: '#526eac',
-}
-
-const spaceIcons = {
-  go: ArrowBigLeft,
-  jail: LockKeyhole,
-  free_parking: CircleParking,
-  go_to_jail: LockKeyhole,
-  beach: Waves,
-  company: Building2,
-  tax: Landmark,
-  chance: CircleHelp,
-  community_chest: PackageOpen,
-}
-
-function spaceAmount(space: BoardSpace) {
-  if ('price' in space) return space.price
-  if (space.type === 'tax') return space.amount
-  if (space.type === 'go') return START_SALARY
-}
-
-function tilePosition(index: number) {
-  if (index <= 10) return { gridRow: 11, gridColumn: 11 - index }
-  if (index <= 20) return { gridRow: 21 - index, gridColumn: 1 }
-  if (index <= 30) return { gridRow: 1, gridColumn: index - 19 }
-  return { gridRow: index - 29, gridColumn: 11 }
 }
 
 type BoardProps = {
@@ -76,14 +48,7 @@ export function Board({ game, positions, playing, tokenColors, onAction, childre
     setMotion(next)
   }
 
-  const dialog = useRef<HTMLDialogElement>(null)
-  const detailsTitle = useId()
-  const [selectedIndex, setSelectedIndex] = useState(0)
-  const selectedSpace = board[selectedIndex]
-  const selectedOwnership = game.properties[selectedIndex]
-  const selectedPlayers = game.players.filter(player => !player.bankrupt && positions[player.id] === selectedIndex)
-  const rent = rentTable(selectedSpace, game)
-  const selectedAmount = spaceAmount(selectedSpace)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const activePlayer = game.players[game.currentPlayer]
   const selectingDestination = game.turnPhase === 'AWAITING_TILE_SELECTION' && activePlayer.kind !== 'bot'
 
@@ -112,25 +77,11 @@ export function Board({ game, positions, playing, tokenColors, onAction, childre
         <div className="board-surface">
           <div className="game-board" data-selecting-destination={selectingDestination || undefined}>
             {board.map(space => {
-              const owner = game.properties[space.index]
-              const amount = spaceAmount(space)
-              const players = game.players.filter(player => !player.bankrupt && positions[player.id] === space.index)
+              const { owner, amount, players, active, blockedDestination, buildings, hotel, label } =
+                tileInfo(game, positions, space, selectingDestination)
               const moving = players.find(player => motion[player.id])
-              const active = !activePlayer.bankrupt && positions[activePlayer.id] === space.index
-              const blockedDestination = selectingDestination && active
-              const buildings = owner?.buildings ?? 0
-              const hotel = buildings === 5
               const Icon = space.type === 'property' ? undefined : spaceIcons[space.type]
               const color = space.type === 'property' ? landColors[space.color] : undefined
-              const label = [
-                selectingDestination && !active ? `Bay tới ${space.name}` : space.name,
-                blockedDestination ? 'Không thể chọn ô này vì bạn đang đứng tại đây' : '',
-                amount === undefined ? '' : formatMoney(amount),
-                owner ? `Chủ sở hữu ${game.players[owner.ownerId].name}` : '',
-                owner?.mortgaged ? 'Đang thế chấp' : '',
-                hotel ? 'Khách sạn' : buildings > 0 ? `${buildings} nhà` : '',
-                players.length > 0 ? `Có ${players.map(player => player.name).join(', ')}` : '',
-              ].filter(Boolean).join(' · ')
 
               return (
                 <button
@@ -157,14 +108,13 @@ export function Board({ game, positions, playing, tokenColors, onAction, childre
                       onAction({ kind: 'selectTile', index: space.index })
                       return
                     }
-                    flushSync(() => setSelectedIndex(space.index))
-                    dialog.current?.showModal()
+                    setSelectedIndex(space.index)
                   }}
                 >
                   <span className="board-tile-feature" aria-hidden="true">
-                    {Icon && <Icon />}
-                    {hotel && <span className="board-hotel"><Building2 /></span>}
-                    {!hotel && buildings > 0 && Array.from({ length: buildings }, (_, index) => <House key={index} />)}
+                    {Icon && <Icon aria-hidden="true" />}
+                    {hotel && <span className="board-hotel"><Building2 aria-hidden="true" /></span>}
+                    {!hotel && buildings > 0 && Array.from({ length: buildings }, (_, index) => <House aria-hidden="true" key={index} />)}
                   </span>
                   <span className="board-tile-name">{space.name}</span>
                   {amount !== undefined && (
@@ -199,65 +149,8 @@ export function Board({ game, positions, playing, tokenColors, onAction, childre
         </div>
       </div>
 
-      <dialog
-        className="board-tile-dialog"
-        aria-labelledby={detailsTitle}
-        ref={dialog}
-        onClick={event => {
-          if (event.target === event.currentTarget) event.currentTarget.close()
-        }}
-      >
-        <div className="board-tile-dialog-inner">
-          <div className="board-tile-dialog-heading">
-            <h2 id={detailsTitle}>{selectedSpace.name}</h2>
-            <button type="button" aria-label="Đóng thông tin ô" onClick={() => dialog.current?.close()}>
-              <X size={20} />
-            </button>
-          </div>
-          {selectedAmount !== undefined && (
-            <p>
-              {selectedSpace.type === 'tax' ? 'Tiền thuế' : selectedSpace.type === 'go' ? 'Tiền qua hoặc đến Xuất Phát' : 'Giá mua'}{' '}
-              <strong>{formatMoney(selectedAmount)}</strong>
-            </p>
-          )}
-          {'price' in selectedSpace && (
-            <>
-              <p>Chủ sở hữu <strong>{selectedOwnership ? game.players[selectedOwnership.ownerId].name : 'Chưa có'}</strong></p>
-              {selectedOwnership?.mortgaged && <p>Đang thế chấp</p>}
-              {selectedSpace.type === 'property' && (
-                <p>Công trình <strong>
-                  {selectedOwnership?.buildings === 5 ? '1 khách sạn' : `${selectedOwnership?.buildings ?? 0} nhà`}
-                </strong></p>
-              )}
-            </>
-          )}
-          {rent && (
-            <>
-              <table className="rent-table">
-                <caption>Bảng tiền thuê</caption>
-                <tbody>
-                  {rent.rows.map(({ label, amount }, index) => (
-                    <tr key={label} aria-current={index === rent.activeIndex ? 'true' : undefined}>
-                      <th scope="row">{label}</th>
-                      <td>{selectedSpace.type === 'company' && 'Tổng xúc xắc × '}{formatMoney(amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {rent.houseCost !== undefined && (
-                <>
-                  <p className="rent-note">Đủ bộ màu và chưa xây: tiền thuê đất trống × 1,5</p>
-                  <p>Giá xây mỗi nhà <strong>{formatMoney(rent.houseCost)}</strong></p>
-                </>
-              )}
-              <p>Giá thế chấp <strong>{formatMoney(rent.mortgageValue)}</strong></p>
-            </>
-          )}
-          {selectedPlayers.length > 0 && (
-            <p>Quân cờ <strong>{selectedPlayers.map(player => player.name).join(', ')}</strong></p>
-          )}
-        </div>
-      </dialog>
+      {selectedIndex !== null && <BoardTileDialog game={game} positions={positions}
+        selectedIndex={selectedIndex} onClose={() => setSelectedIndex(null)} />}
     </section>
   )
 }

@@ -1,7 +1,7 @@
 import { TradeControls } from './TradeDialog'
 import type { MoneyChange } from '../animation/useEffectPlayer'
 import { MoneyLabels } from './MoneyLabels'
-import { Banknote, Bot, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Trophy, Undo2 } from 'lucide-react'
+import { Activity, Banknote, Bot, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Trophy, Undo2 } from 'lucide-react'
 import { board, JAIL_FINE, WIN_NET_WORTH } from '../data/boardData'
 import { BID_INCREMENT, actingPlayerId, applyAction, calculateNetWorth } from '../engine/gameEngine'
 import type { GameAction, GameState, Ownership, Player, Property } from '../engine/types'
@@ -199,6 +199,7 @@ export function PlayerPanel({ onlineClientCanAct, hasHistory, onUndo, changes, g
         </h2>
         <PlayerOverview changes={changes} game={game} player={current} cash={cash[current.id]} color={tokenColors[current.id]} />
 
+        <p className="mobile-latest" role="status">{game.events.at(-1) ?? 'Sẵn sàng tung xúc xắc.'}</p>
         {!game.trade && onUndo && (
           <button type="button" className="button-secondary mx-4 mb-3" onClick={onUndo}
             disabled={!hasHistory || playing || game.winnerId !== null}>
@@ -271,6 +272,17 @@ export function PlayerPanel({ onlineClientCanAct, hasHistory, onUndo, changes, g
             manageable={!game.trade && !auction && !playing && !winner && !botTurn && !selectingTile && !current.bankrupt} onAction={onAction} />
         </div>
       </section>
+
+      <details className="game-feed">
+        <summary><Activity size={16} aria-hidden="true" /> Diễn biến
+          <ChevronDown className="asset-chevron" size={16} aria-hidden="true" />
+        </summary>
+        <div className="game-feed-scroll" tabIndex={0}>
+          {game.events.length === 0
+            ? <p>Sẵn sàng tung xúc xắc.</p>
+            : <ol>{[...game.events].reverse().map((event, index) => <li key={index}>{event}</li>)}</ol>}
+        </div>
+      </details>
 
       <section className="other-players" aria-labelledby="other-players-heading">
         <h2 id="other-players-heading" className="panel-heading">Người chơi khác</h2>

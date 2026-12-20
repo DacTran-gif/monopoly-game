@@ -18,7 +18,7 @@ function snapshot(game: GameState | null) {
   }
 }
 
-export function useEffectPlayer(game: GameState | null, onEffect?: (effect: GameEffect) => void, scale = 1) {
+export function useEffectPlayer(game: GameState | null, onEffect?: (effect: GameEffect) => void, scale = 1, teleportMs = 0) {
   const [changes, setChanges] = useState<MoneyChange[]>([])
   const first = changes[0]
   useEffect(() => {
@@ -48,12 +48,13 @@ export function useEffectPlayer(game: GameState | null, onEffect?: (effect: Game
       return
     }
 
-    const timeline = buildTimeline(game.effects)
+    const timeline = buildTimeline(game.effects, { teleport: teleportMs })
     const { positions, cash } = snapshot(completed)
     let pot = completed.freeParkingPot
     const actionId = game.actionId
     let index = 0
     let timer: number | undefined
+    let paint: number | undefined
 
     function advance() {
       // Gộp các bước tức thời vào cùng lần cập nhật giao diện.
@@ -72,7 +73,14 @@ export function useEffectPlayer(game: GameState | null, onEffect?: (effect: Game
         }
         if (duration > 0) {
           setFrame({ pot, positions: [...positions], cash: [...cash], currentEffect: effect })
-          timer = window.setTimeout(advance, duration * scale)
+          // Với bàn 3D, đợi trình duyệt vẽ bước đi trước khi tính thời gian
+          // để máy chậm không bỏ qua quân đang nhảy hoặc chuyển vào tù.
+          const schedule = () => { timer = window.setTimeout(advance, duration * scale) }
+          if (teleportMs && (effect.type === 'move' || effect.type === 'teleport')) {
+            paint = requestAnimationFrame(() => {
+              paint = requestAnimationFrame(schedule)
+            })
+          } else schedule()
           return
         }
       }
@@ -80,8 +88,11 @@ export function useEffectPlayer(game: GameState | null, onEffect?: (effect: Game
     }
 
     advance()
-    return () => window.clearTimeout(timer)
-  }, [game, completed, playing, onEffect, scale])
+    return () => {
+      window.clearTimeout(timer)
+      if (paint !== undefined) cancelAnimationFrame(paint)
+    }
+  }, [game, completed, playing, onEffect, scale, teleportMs])
 
   return { playing, changes, ...(playing ? frame : snapshot(game)) }
 }

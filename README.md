@@ -2,6 +2,16 @@
 
 Cờ Tỷ Phú Việt Nam là trò chơi mua bán bất động sản dành cho 2–6 người chơi. Bạn có thể chơi cùng bạn bè hoặc đấu với máy, mua đất ở các địa danh Việt Nam, xây nhà và thu tiền thuê để tăng tổng tài sản. [Chơi ngay trên trình duyệt](https://monopoly-game-ruddy.vercel.app).
 
+## Bàn cờ 3D
+
+Bàn cờ mặc định hiển thị ở chế độ 3D với trống đồng, ruộng lúa và các công trình theo miền. Bấm vào một ô để xem thông tin chi tiết.
+
+- Kéo ngang để xoay tự do, kéo dọc để thay đổi góc nghiêng từ 22° đến 68°.
+- Bấm **Xoay trái** hoặc **Xoay phải** để xoay 90° mỗi lần. Bấm **Đặt lại** để trở về hướng ban đầu và góc nghiêng 42°.
+- Trên thanh đầu trang, bấm **Bàn cờ: 3D** để chuyển sang **Phẳng** và bấm lần nữa để trở về 3D. Trình duyệt ghi nhớ lựa chọn này cho cả chơi một máy và chơi online. Đổi chế độ không làm mất tiến độ ván chơi.
+
+Xem [tài liệu thiết kế bàn cờ 3D](docs/design/ban-co-3d/README.md) để tra cứu mô hình, màu sắc và cách bố trí từng ô.
+
 ## Cài đặt và chạy
 
 Cài Node.js và npm, sau đó mở terminal tại thư mục gốc của dự án.
