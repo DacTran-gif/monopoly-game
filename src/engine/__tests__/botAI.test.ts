@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { board, JAIL_FINE, FREE_PARKING_POSITION, START_SALARY } from '../../data/boardData'
-import { getBasicBotAction, getBotAction } from '../botAI'
+import { chooseBotAction, defaultBotConfig, getBasicBotAction, getBotAction, type BotConfig } from '../botAI'
 import { applyAction, initGame, rollDiceAndMove } from '../gameEngine'
 import type { GameState, Ownership } from '../types'
 
@@ -148,12 +148,23 @@ describe('Bot điều khiển người chơi', () => {
   })
 })
 
+function checkRule(state: GameState, rule: keyof BotConfig) {
+  const off = { buyToCompleteSet: false, unmortgage: false, payJailEarly: false, buildByRentGain: false }
+  const basic = getBasicBotAction(state)
+  const upgraded = getBotAction(state, { ...defaultBotConfig, [rule]: true })
+  expect(upgraded).not.toEqual(basic)
+  expect(getBotAction(state, off)).toEqual(basic)
+  expect(getBotAction(state, { ...off, [rule]: true })).toEqual(upgraded)
+  expect(getBotAction(state, { ...defaultBotConfig, [rule]: false })).toEqual(basic)
+}
+
 describe('Chiến thuật bot mới', () => {
   it('chỉ hạ dự trữ xuống 50 triệu khi mua được ô cuối của bộ màu', () => {
     const state = rollDiceAndMove(botGame(), [1, 2])
     state.players[0].cash = 85_000_000
     expect(getBotAction(state)).toEqual({ kind: 'endTurn' })
     state.properties[1] = asset()
+    checkRule(state, 'buyToCompleteSet')
     expect(getBotAction(state)).toEqual({ kind: 'buy' })
     expect(getBasicBotAction(state)).toEqual({ kind: 'endTurn' })
     state.players[0].cash--
@@ -163,6 +174,7 @@ describe('Chiến thuật bot mới', () => {
   it('chuộc bộ màu đủ trước, chỉ chuộc khi còn trên 150 triệu', () => {
     const state = botGame()
     state.properties = { 1: asset(0, 0, true), 37: asset(), 39: asset(0, 0, true) }
+    checkRule(state, 'unmortgage')
     const next = play(state)
     expect(next.properties[39]?.mortgaged).toBe(false)
     expect(next.properties[1]?.mortgaged).toBe(true)
@@ -172,21 +184,34 @@ describe('Chiến thuật bot mới', () => {
     expect(play(next).properties[1]?.mortgaged).toBe(false)
   })
 
-  it('nộp phạt ngay ở lượt tù đầu khi còn đúng 10 ô mua được và vừa đủ tiền', () => {
+  it('mặc định chỉ tắt nộp phạt sớm và vẫn dùng thẻ ra tù', () => {
+    expect(defaultBotConfig).toEqual({
+      buyToCompleteSet: true, unmortgage: true, payJailEarly: false, buildByRentGain: true,
+    })
     const state = botGame()
+    Object.assign(state.players[0], { inJail: true, position: 10, cash: JAIL_FINE })
+    expect(getBotAction(state)).toEqual({ kind: 'roll' })
+    state.players[0].jailCards = 1
+    expect(getBotAction(state)).toEqual({ kind: 'useJailCard' })
+  })
+
+  it('khi bật payJailEarly, nộp phạt ngay ở lượt tù đầu khi còn đúng 10 ô mua được và vừa đủ tiền', () => {
+    const state = botGame()
+    const config = { ...defaultBotConfig, payJailEarly: true }
     const player = state.players[0]
     Object.assign(player, { inJail: true, position: 10, cash: JAIL_FINE })
     const spaces = board.filter(space => 'price' in space)
     for (const space of spaces.slice(10)) state.properties[space.index] = asset(1)
-    expect(getBotAction(state)).toEqual({ kind: 'payJailFine' })
+    checkRule(state, 'payJailEarly')
+    expect(getBotAction(state, config)).toEqual({ kind: 'payJailFine' })
     player.cash--
-    expect(getBotAction(state)).toEqual({ kind: 'roll' })
+    expect(getBotAction(state, config)).toEqual({ kind: 'roll' })
     player.cash++
     player.jailTurns = 1
-    expect(getBotAction(state)).toEqual({ kind: 'roll' })
+    expect(getBotAction(state, config)).toEqual({ kind: 'roll' })
     player.jailTurns = 0
     state.properties[spaces[9].index] = asset(1)
-    expect(getBotAction(state)).toEqual({ kind: 'roll' })
+    expect(getBotAction(state, config)).toEqual({ kind: 'roll' })
   })
 
   it('ưu tiên hiệu suất tăng tiền thuê thay vì vị trí hiện tại hoặc mức tăng tuyệt đối', () => {
@@ -194,6 +219,7 @@ describe('Chiến thuật bot mới', () => {
     state.turnPhase = 'END'
     state.players[0].position = 3
     state.properties = { 3: asset(), 6: asset(0, 1), 39: asset() }
+    checkRule(state, 'buildByRentGain')
     const next = play(state)
     expect(next.properties[6]?.buildings).toBe(2)
     expect(next.properties[39]?.buildings).toBe(0)
@@ -201,4 +227,11 @@ describe('Chiến thuật bot mới', () => {
     state.properties[8] = asset()
     expect(play(state).properties[6]?.buildings).toBe(1)
   })
+})
+
+it('dùng bot cũ trong game khi hai chiến thuật chọn thao tác khác nhau', () => {
+  const state = botGame()
+  state.properties[1] = asset(0, 0, true)
+  expect(getBotAction(state)).toEqual({ kind: 'unmortgage', index: 1 })
+  expect(chooseBotAction(state)).toEqual(getBasicBotAction(state))
 })

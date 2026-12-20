@@ -8,7 +8,7 @@ import { Board } from './components/Board'
 import { BoardCenter } from './components/BoardCenter'
 import { GameSetup, type PlayerSetup } from './components/GameSetup'
 import { PlayerPanel } from './components/PlayerPanel'
-import { getBotAction } from './engine/botAI'
+import { chooseBotAction } from './engine/botAI'
 import { actingPlayerId, applyAction, initGame } from './engine/gameEngine'
 import type { GameAction } from './engine/types'
 import { popHistory, pushHistory } from './history'
@@ -80,7 +80,7 @@ export default function App() {
 
   useEffect(() => {
     if (playing || !inGame || !session) return
-    const action = getBotAction(session.game)
+    const action = chooseBotAction(session.game)
     if (!action) return
     const timeout = window.setTimeout(() => dispatchAction(session, action), botDelays[botSpeed])
     return () => window.clearTimeout(timeout)

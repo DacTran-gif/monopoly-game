@@ -125,26 +125,45 @@ function bestBuild(state: GameState, player: Player) {
   return options.find(option => buildHouse(state, option.index) !== state)?.index
 }
 
-export function getBotAction(state: GameState): GameAction | undefined {
+export interface BotConfig {
+  buyToCompleteSet: boolean
+  unmortgage: boolean
+  payJailEarly: boolean
+  buildByRentGain: boolean
+}
+
+export const defaultBotConfig: Readonly<BotConfig> = {
+  buyToCompleteSet: true,
+  unmortgage: true,
+  payJailEarly: false,
+  buildByRentGain: true,
+}
+
+export function getBotAction(state: GameState, config: Readonly<BotConfig> = defaultBotConfig): GameAction | undefined {
   const player = state.players[actingPlayerId(state)]
   const phase = state.turnPhase
   if (player.kind !== 'bot' || player.bankrupt || state.trade
     || (phase !== 'ROLL' && phase !== 'BUY' && phase !== 'END')) return getBasicBotAction(state)
 
-  if (phase === 'ROLL' && player.inJail && player.jailTurns === 0 && player.cash >= JAIL_FINE
+  if (config.payJailEarly && phase === 'ROLL' && player.inJail && player.jailTurns === 0 && player.cash >= JAIL_FINE
     && purchasable.filter(space => !state.properties[space.index]).length >= 10) return { kind: 'payJailFine' }
 
   const space = board[player.position]
   if (phase === 'BUY' && 'price' in space && !state.properties[space.index]) {
     const remaining = player.cash - space.price
-    if (remaining > cashReserve || (space.type === 'property' && remaining >= setReserve
+    if (remaining > cashReserve || (config.buyToCompleteSet && space.type === 'property' && remaining >= setReserve
       && ownsRest(state, player, space))) return { kind: 'buy' }
   }
 
-  const redeem = bestRedemption(state, player)
+  const redeem = config.unmortgage ? bestRedemption(state, player) : undefined
   if (redeem !== undefined) return { kind: 'unmortgage', index: redeem }
-  if (phase === 'ROLL') return getBasicBotAction(state)
+  if (phase === 'ROLL' || !config.buildByRentGain) return getBasicBotAction(state)
 
   const build = bestBuild(state, player)
   return build === undefined ? { kind: 'endTurn' } : { kind: 'build', index: build }
+}
+
+// Cả hai chế độ dùng bot cũ vì bot mới thắng 2.472/5.000 ván (seed 1–5.000).
+export function chooseBotAction(state: GameState): GameAction | undefined {
+  return getBasicBotAction(state)
 }

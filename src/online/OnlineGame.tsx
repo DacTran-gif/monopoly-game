@@ -6,7 +6,7 @@ import { playEffectSound } from '../audio/sounds'
 import { Board } from '../components/Board'
 import { BoardCenter } from '../components/BoardCenter'
 import { PlayerPanel } from '../components/PlayerPanel'
-import { getBotAction } from '../engine/botAI'
+import { chooseBotAction } from '../engine/botAI'
 import { actingPlayerId } from '../engine/gameEngine'
 import type { GameAction } from '../engine/types'
 import type { Session } from '../savedGame'
@@ -111,7 +111,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
 
   useEffect(() => {
     if (!isHost || paused || playing || !session) return
-    const action = getBotAction(session.game)
+    const action = chooseBotAction(session.game)
     if (!action) return
     const timer = window.setTimeout(() => {
       if (current.current === session) commit(hostBotAction(session, seats, action))
