@@ -6,6 +6,7 @@ import { WaitingRoom, restoreRoom } from '../online/OnlineLobby'
 import type { Room } from '../online/room'
 import { LocalSetup, type LocalSetupProps } from './LocalSetup'
 import { OnlineEntry } from './OnlineEntry'
+import './home.css'
 
 type Tab = 'online' | 'local'
 const tabs: { id: Tab; label: string }[] = [

@@ -9,6 +9,10 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // Phông và ảnh nền màn hình chính cũng được lưu để chơi offline.
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+      },
       manifest: {
         name: 'Cờ Tỷ Phú Việt Nam',
         short_name: 'Cờ Tỷ Phú',

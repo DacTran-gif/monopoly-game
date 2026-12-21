@@ -40,7 +40,6 @@ export function OnlineEntry({ onEnter }: { onEnter: (room: Room) => void }) {
 
   return (
     <form className="online-entry" onSubmit={join} noValidate>
-      <h2 className="home-card-title">Chơi cùng bạn bè</h2>
       <div className="online-entry-player">
         <label className="home-field">
           <span>Tên của bạn</span>
