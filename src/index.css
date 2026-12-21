@@ -139,14 +139,12 @@ button:not(:disabled) {
   margin-top: 6px;
 }
 
-.count-option,
-.color-option {
+.count-option {
   position: relative;
   cursor: pointer;
 }
 
-.count-option input,
-.color-option input {
+.count-option input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -173,8 +171,7 @@ button:not(:disabled) {
   border-color: var(--evergreen);
 }
 
-.count-option input:focus-visible + span,
-.color-option input:focus-visible + span {
+.count-option input:focus-visible + span {
   outline: 2px solid var(--burgundy);
   outline-offset: 2px;
 }
@@ -203,32 +200,6 @@ button:not(:disabled) {
 
 .setup-player > input::placeholder {
   color: #637267;
-}
-
-.color-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(2px, 1.25vw, 7px);
-}
-
-.color-option {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 31px;
-}
-
-.color-option span {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  color: white;
-}
-
-.color-option input:checked + span {
-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px #405d50;
 }
 
 .setup-start {
@@ -375,7 +346,6 @@ button:not(:disabled) {
 .app-shell button:not(.board-tile),
 .app-shell summary,
 .count-option span,
-.color-option,
 .setup-form label:has(input[type="checkbox"]) {
   min-width: 44px;
   min-height: 44px;

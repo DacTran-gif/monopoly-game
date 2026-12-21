@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Check } from 'lucide-react'
-import { palette } from '../shared/palette'
+import { useState, type CSSProperties, type FormEvent } from 'react'
+import { characters } from '../shared/characters'
 import { getClientId } from '../online/client'
 import { lastRoom, saveRoom } from '../online/OnlineLobby'
 import { roomCode, validCode, type Room } from '../online/room'
@@ -9,7 +8,7 @@ const saveError = 'Không lưu được ghế. Hãy cho phép trình duyệt lư
 
 export function OnlineEntry({ onEnter }: { onEnter: (room: Room) => void }) {
   const [error, setError] = useState('')
-  const [color, setColor] = useState(palette[0].value)
+  const [color, setColor] = useState(characters[0].color)
   const [remembered] = useState(lastRoom)
 
   function enter(form: HTMLFormElement, host: boolean) {
@@ -46,17 +45,17 @@ export function OnlineEntry({ onEnter }: { onEnter: (room: Room) => void }) {
           <input className="home-input" name="name" maxLength={24} autoComplete="nickname" placeholder="Nhập tên" />
         </label>
         <fieldset className="token-grid">
-          <legend>Chọn màu quân</legend>
-          {palette.map(item => (
-            <label className="token-option" key={item.value}>
-              <input type="radio" name="color" checked={color === item.value} onChange={() => setColor(item.value)} />
-              <span className="token-swatch" style={{ backgroundColor: item.value }} aria-hidden="true">
-                {color === item.value && <Check size={14} strokeWidth={3} />}
-              </span>
-              <span>{item.name}</span>
+          <legend>Chọn nhân vật</legend>
+          {characters.map(character => (
+            <label className="token-option" key={character.color} style={{ '--token': character.color } as CSSProperties}>
+              <input type="radio" name="color" aria-label={character.name} checked={color === character.color}
+                onChange={() => setColor(character.color)} />
+              <span className="token-emoji" aria-hidden="true">{character.emoji}</span>
+              <span aria-hidden="true">{character.name}</span>
             </label>
           ))}
         </fieldset>
+        <p className="online-entry-hint">Nếu trùng, phòng sẽ chọn nhân vật còn trống cho bạn.</p>
       </div>
       <div className="online-entry-room">
         <label className="home-field">

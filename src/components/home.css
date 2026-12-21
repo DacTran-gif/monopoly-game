@@ -223,14 +223,81 @@
   outline-offset: 2px;
 }
 
-.token-swatch {
+.token-emoji,
+.character-emoji {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
   border-radius: 50%;
-  color: white;
-  box-shadow: 0 0 0 2px #ffffff2e;
+  background: #fff8e8;
+  box-shadow: 0 0 0 3px var(--token);
+  line-height: 1;
+}
+
+.token-emoji {
+  width: 34px;
+  height: 34px;
+  font-size: 1.3rem;
+}
+
+.online-entry-hint {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--home-muted);
+}
+
+/* Ô linh vật của từng người chơi trong thẻ Chơi trên máy này. */
+.character-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.character-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 2px 5px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: var(--home-tile);
+  cursor: pointer;
+}
+
+.character-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.character-option:has(input:checked) {
+  border-color: var(--home-yellow);
+}
+
+.character-option:has(input:focus-visible) {
+  outline: 2px solid var(--home-yellow);
+  outline-offset: 2px;
+}
+
+.character-emoji {
+  width: 30px;
+  height: 30px;
+  font-size: 1.1rem;
+}
+
+.character-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #dfe4f2;
+  text-align: center;
 }
 
 .online-entry-actions {
@@ -316,7 +383,6 @@
 }
 
 .home-card .count-option input:focus-visible + span,
-.home-card .color-option input:focus-visible + span,
 .home-card .kind-option input:focus-visible + span {
   outline-color: var(--home-yellow);
 }
@@ -331,9 +397,6 @@
   color: #9aa6c4;
 }
 
-.home-card .color-option input:checked + span {
-  box-shadow: 0 0 0 2px var(--home-card), 0 0 0 4px var(--home-yellow);
-}
 
 .home-card .setup-players {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));

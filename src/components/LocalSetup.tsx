@@ -1,6 +1,7 @@
 import { palette } from '../shared/palette'
-import { useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Bot, Check, Play, UserRound } from 'lucide-react'
+import { characters } from '../shared/characters'
+import { useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { ArrowRight, Bot, Play, UserRound } from 'lucide-react'
 import type { PlayerKind } from '../engine/types'
 import { STARTING_CASH, winNetWorth } from '../data/boardData'
 import { formatBillions } from '../shared/money'
@@ -148,15 +149,15 @@ export function LocalSetup({ allowUndo, onAllowUndoChange, onStart, onResume, sa
                   </label>
                 ))}
               </fieldset>
-              <fieldset className="color-picker">
-                <legend className="sr-only">Màu quân của người chơi {index + 1}</legend>
-                {palette.map(({ name, value }) => (
-                  <label className="color-option" key={value} title={name}>
-                    <input type="radio" name={`color-${index}`} aria-label={name} checked={player.color === value}
-                      onChange={() => changeColor(index, value)} />
-                    <span style={{ backgroundColor: value }}>
-                      {player.color === value && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-                    </span>
+              <fieldset className="character-picker">
+                <legend className="sr-only">Nhân vật của người chơi {index + 1}</legend>
+                {characters.map(character => (
+                  <label className="character-option" key={character.color} title={character.name}
+                    style={{ '--token': character.color } as CSSProperties}>
+                    <input type="radio" name={`character-${index}`} aria-label={character.name}
+                      checked={player.color === character.color} onChange={() => changeColor(index, character.color)} />
+                    <span className="character-emoji" aria-hidden="true">{character.emoji}</span>
+                    <span className="character-name" aria-hidden="true">{character.name}</span>
                   </label>
                 ))}
               </fieldset>
