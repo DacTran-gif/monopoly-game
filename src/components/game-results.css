@@ -113,8 +113,9 @@
 .results-token {
   display: grid;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+  line-height: 1;
   place-items: center;
   border-radius: 999px;
   color: #fff;

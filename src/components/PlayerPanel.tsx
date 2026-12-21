@@ -6,6 +6,7 @@ import { board, JAIL_FINE, winNetWorth } from '../data/boardData'
 import { BID_INCREMENT, actingPlayerId, applyAction, calculateNetWorth } from '../engine/gameEngine'
 import type { GameAction, GameState, Ownership, Player, Property } from '../engine/types'
 import { formatBillions, formatClock, formatMoney } from '../shared/money'
+import { characterOf } from '../shared/characters'
 import './player-panel.css'
 
 interface PlayerPanelProps {
@@ -142,11 +143,12 @@ function PropertyList({ game, playerId, manageable, onAction }: {
 function PlayerOverview({ changes, game, player, color, cash }: { changes: readonly MoneyChange[]; cash: number; game: GameState; player: Player; color: string }) {
   const netWorth = calculateNetWorth(game, player.id)
   const target = winNetWorth(game.players.length)
+  const emoji = characterOf(color)?.emoji
   return (
     <div className="player-overview">
       <div className="player-identity">
-        <span className="panel-token" style={{ backgroundColor: color }} aria-hidden="true">
-          {player.id + 1}
+        <span className={`panel-token${emoji ? ' has-emoji' : ''}`} style={{ backgroundColor: color }} aria-hidden="true">
+          {emoji ?? player.id + 1}
         </span>
         <div className="player-name">
           <div className="player-name-line">

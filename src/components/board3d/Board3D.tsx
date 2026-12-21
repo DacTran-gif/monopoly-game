@@ -7,6 +7,7 @@ import { Pawn3D } from './Pawn3D'
 import { CardOverlay } from './CardOverlay'
 import type { GameEffect, GameState } from '../../engine/types'
 import { formatMoney } from '../../shared/money'
+import { characterOf } from '../../shared/characters'
 import { BoardTileDialog, tileInfo } from '../BoardTileDialog'
 import { shade } from './geometry'
 import './board3d.css'
@@ -153,6 +154,7 @@ export function Board3D({
                     slot={group.findIndex((p) => p.id === id)}
                     count={group.length}
                     color={tokenColors[id]}
+                    emoji={characterOf(tokenColors[id])?.emoji}
                     name={game.currentPlayer === id ? player.name : undefined}
                     motion={motion}
                   />
