@@ -7,18 +7,38 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { Check } from 'lucide-react'
 import { palette } from '../shared/palette'
 import { getClient, getClientId } from './client'
-import { maxSeats, membersFromPresence, roomCode, roomSeats, validCode, validMember, type Member, type Room, type Seat } from './room'
+import { maxSeats, membersFromPresence, parseRoom, roomCode, roomSeats, validCode, validMember, type Member, type Room, type Seat } from './room'
 
 const roomKey = 'monopoly_online_room_v1'
+const lastRoomKey = 'monopoly_last_room_v1'
 export type LobbyMode = 'create' | 'join' | Room
 
-export function restoreRoom(): Room | null {
+function readRoom(storage: Storage, key: string) {
   try {
-    const room = JSON.parse(sessionStorage.getItem(roomKey) ?? 'null')
-    return room && typeof room.code === 'string' && validCode(room.code)
-      && validMember(room.me) && room.me.id === getClientId() ? room : null
+    return parseRoom(storage.getItem(key), getClientId())
   } catch {
     return null
+  }
+}
+
+/** Phòng của thẻ đang mở, dùng để tự vào lại khi tải lại trang. */
+export function restoreRoom(): Room | null {
+  return readRoom(sessionStorage, roomKey)
+}
+
+/** Phòng gần nhất trên trình duyệt này, kể cả khi đã rời phòng. */
+export function lastRoom(): Room | null {
+  return readRoom(localStorage, lastRoomKey)
+}
+
+export function saveRoom(room: Room) {
+  try {
+    const data = JSON.stringify(room)
+    sessionStorage.setItem(roomKey, data)
+    localStorage.setItem(lastRoomKey, data)
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -38,13 +58,14 @@ export function OnlineLobby({ mode, onEnter, onExit }: {
     const code = host ? roomCode() : String(data.get('code')).trim().toUpperCase()
     if (!name) return setError('Vui lòng nhập tên.')
     if (!validCode(code)) return setError('Mã gồm 6 chữ hoặc số, không dùng O, 0, I, 1.')
+    let room: Room | null = null
     try {
-      const me = { id: getClientId(), name, color, host, joined: Date.now(), bots: 0, started: null }
-      sessionStorage.setItem(roomKey, JSON.stringify({ code, me }))
-      onEnter({ code, me })
+      room = { code, me: { id: getClientId(), name, color, host, joined: Date.now(), bots: 0, started: null } }
     } catch {
-      setError('Không lưu được ghế. Hãy cho phép trình duyệt lưu dữ liệu và dùng kết nối an toàn.')
+      // getClientId cần localStorage; lỗi được báo ngay dưới đây.
     }
+    if (room && saveRoom(room)) onEnter(room)
+    else setError('Không lưu được ghế. Hãy cho phép trình duyệt lưu dữ liệu và dùng kết nối an toàn.')
   }
 
   return (
@@ -145,7 +166,7 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
       if (await channel.track(next) !== 'ok') throw new Error()
       latest.current = next
       if (next.started) setRoster(next.started)
-      sessionStorage.setItem(roomKey, JSON.stringify({ code, me: next }))
+      if (!saveRoom({ code, me: next })) throw new Error()
     } catch {
       setError('Không thể cập nhật phòng. Vui lòng kiểm tra kết nối.')
     } finally {

@@ -64,3 +64,13 @@ export function roomSeats(host: Member, members: Member[]): Seat[] {
   for (let i = 1; i <= host.bots; i++) add(`bot-${i}`, `Bot ${i}`, '', true)
   return seats
 }
+
+export function parseRoom(raw: string | null, clientId: string): Room | null {
+  try {
+    const room = JSON.parse(raw ?? 'null')
+    return room && typeof room === 'object' && typeof room.code === 'string' && validCode(room.code)
+      && validMember(room.me) && room.me.id === clientId ? { code: room.code, me: room.me } : null
+  } catch {
+    return null
+  }
+}
