@@ -86,3 +86,16 @@
   border-radius: 0.5rem;
   background: white;
 }
+
+.setup-hint {
+  margin-top: 6px;
+  font-size: 0.77rem;
+  color: #42564b;
+}
+
+.setup-rules-summary {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--evergreen);
+}

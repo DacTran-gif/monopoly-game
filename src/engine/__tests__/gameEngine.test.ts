@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { board, cards, JAIL_FINE, START_SALARY, STARTING_CASH } from '../../data/boardData'
+import { board, cards, JAIL_FINE, START_SALARY, STARTING_CASH, winNetWorth } from '../../data/boardData'
 import {
-  passBid, actingPlayerId, beachFees, rentTable, buildHouse, buyProperty, calculateNetWorth, endTurn, initGame, mortgageProperty,
+  applyAction, placeBid, proposeTrade, passBid, actingPlayerId, beachFees, rentTable, buildHouse, buyProperty, calculateNetWorth, endTurn, initGame, mortgageProperty,
   payJailFine, rollDiceAndMove, selectTargetTile, sellHouse, unmortgageProperty, useJailCard,
 } from '../gameEngine'
 import type { Card, GameState, Ownership } from '../types'
@@ -578,37 +578,140 @@ describe('Phá sản, tổng tài sản và điều kiện thắng', () => {
     expect(calculateNetWorth(state, 1)).toBe(1_500 * million)
   })
 
-  it('kết thúc ngay khi thu nhập đưa tổng tài sản đến đúng 3 tỷ', () => {
+  it('kết thúc ngay khi thu nhập đưa tổng tài sản đến đúng mốc 2,2 tỷ của ván ba người', () => {
     const state = game()
-    state.players[0].cash = 2_870 * million
+    state.players[0].cash = 2_070 * million
     state.players[0].position = 37
     state.properties[1] = asset()
     const finished = rollDiceAndMove(state, [1, 2])
-    expect(calculateNetWorth(finished, 0)).toBe(3_000 * million)
+    expect(calculateNetWorth(finished, 0)).toBe(2_200 * million)
     expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 0 })
     expect(finished.players.filter(player => !player.bankrupt)).toHaveLength(3)
     expect(rollDiceAndMove(finished, [1, 2])).toBe(finished)
   })
 
-  it('chốt người thắng khi lương Xuất Phát chạm 3 tỷ trước hiệu ứng của ô đến', () => {
+  it('chốt người thắng khi lương Xuất Phát chạm mốc trước hiệu ứng của ô đến', () => {
     const state = game()
-    state.players[0].cash = 2_900 * million
+    state.players[0].cash = 2_100 * million
     state.players[0].position = 38
 
     const finished = rollDiceAndMove(state, [2, 4])
-    expect(finished.players[0]).toMatchObject({ cash: 3_000 * million, position: 4 })
+    expect(finished.players[0]).toMatchObject({ cash: 2_200 * million, position: 4 })
     expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 0, freeParkingPot: 0 })
   })
 
   it('chủ đất ngoài lượt có thể thắng ngay sau khi nhận tiền thuê', () => {
     const state = game()
     state.players[0].position = 2
-    state.players[1].cash = 2_885 * million
+    state.players[1].cash = 2_085 * million
     Object.assign(state.players[1], { inJail: true, position: 10 })
     state.properties[5] = asset(1)
     const finished = rollDiceAndMove(state, [1, 2])
-    expect(calculateNetWorth(finished, 1)).toBe(3_000 * million)
+    expect(calculateNetWorth(finished, 1)).toBe(2_200 * million)
     expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 1 })
+  })
+})
+
+describe('Mốc thắng theo số người chơi', () => {
+  it('là 1,8 tỷ khi chơi 2 người, 2,2 tỷ khi chơi 3 người và 2,5 tỷ từ 4 người trở lên', () => {
+    expect([2, 3, 4, 5, 6].map(winNetWorth)).toEqual([1_800, 2_200, 2_500, 2_500, 2_500].map(value => value * million))
+  })
+
+  it('ván hai người kết thúc khi tổng tài sản chạm 1,8 tỷ', () => {
+    const state = initGame(['An', 'Bình'])
+    state.players[0].cash = 1_670 * million
+    state.players[0].position = 37
+    state.properties[1] = asset()
+    const finished = rollDiceAndMove(state, [1, 2])
+    expect(calculateNetWorth(finished, 0)).toBe(1_800 * million)
+    expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 0 })
+  })
+
+  it('ván bốn người chưa kết thúc ở 2,2 tỷ', () => {
+    const state = initGame(['An', 'Bình', 'Chi', 'Dũng'])
+    state.players[0].cash = 2_070 * million
+    state.players[0].position = 37
+    state.properties[1] = asset()
+    const next = rollDiceAndMove(state, [1, 2])
+    expect(calculateNetWorth(next, 0)).toBe(2_200 * million)
+    expect(next.winnerId).toBeNull()
+  })
+})
+
+describe('Đếm vòng', () => {
+  it('bắt đầu ở vòng 1 và sang vòng mới khi lượt quay lại người đầu tiên', () => {
+    const start = rollDiceAndMove(game(), [1, 2])
+    expect(start.round).toBe(1)
+    const second = finishTurn(start)
+    expect(second.round).toBe(1)
+    expect(nextRound(start)).toMatchObject({ currentPlayer: 0, round: 2 })
+  })
+
+  it('không tăng vòng khi được tung thêm vì ra đôi', () => {
+    const doubled = rollDiceAndMove(game(), [2, 2])
+    const again = finishTurn(doubled)
+    expect(again).toMatchObject({ currentPlayer: 0, round: 1 })
+  })
+
+  it('vẫn tăng vòng khi người đầu tiên đã phá sản', () => {
+    const state = rollDiceAndMove(game(), [1, 2])
+    state.players[0].bankrupt = true
+    state.currentPlayer = 2
+    state.turnPhase = 'END'
+    expect(endTurn(state)).toMatchObject({ currentPlayer: 1, round: 2 })
+  })
+})
+
+describe('Thời lượng ván', () => {
+  it('mặc định không giới hạn và lưu số phút đã chọn', () => {
+    expect(game().timeLimitMinutes).toBeNull()
+    expect(initGame(['An', 'Bình'], 1, [], { timeLimitMinutes: 30 }).timeLimitMinutes).toBe(30)
+  })
+
+  it.each([0, -5, 1.5, Number.NaN])('từ chối thời lượng không hợp lệ %s', minutes => {
+    expect(() => initGame(['An', 'Bình'], 1, [], { timeLimitMinutes: minutes })).toThrow(RangeError)
+  })
+
+  it('hết giờ thì người có tổng tài sản cao nhất thắng, kể cả khi ít tiền mặt hơn', () => {
+    const state = initGame(['An', 'Bình', 'Chi'], 1, [], { timeLimitMinutes: 20 })
+    state.players[1].cash = 900 * million
+    state.properties[39] = asset(1, 2)
+    state.players[2].cash = 1_100 * million
+    const finished = applyAction(state, { kind: 'timeUp' })
+    expect(finished).toMatchObject({ turnPhase: 'FINISHED', winnerId: 1, extraRoll: false })
+    expect(finished.effects).toContainEqual({ type: 'win', playerId: 1 })
+    expect(finished.events.slice(-2)).toEqual(['Hết giờ. Bình có tổng tài sản cao nhất: 1.300.000.000đ.', 'Bình thắng ván chơi!'])
+    expect(state.turnPhase).toBe('ROLL')
+  })
+
+  it('khi bằng tổng tài sản thì người ngồi trước thắng và bỏ qua người đã phá sản', () => {
+    const state = initGame(['An', 'Bình', 'Chi'], 1, [], { timeLimitMinutes: 20 })
+    state.players[0].bankrupt = true
+    state.players[0].cash = 0
+    state.currentPlayer = 1
+    expect(applyAction(state, { kind: 'timeUp' }).winnerId).toBe(1)
+  })
+
+  it('hết giờ giữa phiên đấu giá hoặc giao dịch thì hủy chúng', () => {
+    const state = initGame(['An', 'Bình', 'Chi'], 1, [], { timeLimitMinutes: 20 })
+    const auction = placeBid(endTurn(rollDiceAndMove(state, [1, 2])), 10 * million)
+    expect(auction.auction).not.toBeNull()
+    expect(applyAction(auction, { kind: 'timeUp' })).toMatchObject({ turnPhase: 'FINISHED', auction: null })
+
+    const owned = structuredClone(state)
+    owned.properties[1] = asset(0)
+    const offered = proposeTrade(owned, {
+      fromId: 0, toId: 1, give: { properties: [1], cash: 0, jailCards: 0 }, take: { properties: [], cash: 10 * million, jailCards: 0 },
+    })
+    expect(offered.trade).not.toBeNull()
+    expect(applyAction(offered, { kind: 'timeUp' })).toMatchObject({ turnPhase: 'FINISHED', trade: null })
+  })
+
+  it('bỏ qua khi ván không giới hạn thời gian hoặc đã kết thúc', () => {
+    const unlimited = game()
+    expect(applyAction(unlimited, { kind: 'timeUp' })).toBe(unlimited)
+    const finished = applyAction(initGame(['An', 'Bình'], 1, [], { timeLimitMinutes: 20 }), { kind: 'timeUp' })
+    expect(applyAction(finished, { kind: 'timeUp' })).toBe(finished)
   })
 })
 

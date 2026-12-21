@@ -29,6 +29,27 @@
   color: #fffdf5;
 }
 
+.turn-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.turn-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.turn-clock.is-low {
+  color: #ffd27a;
+}
+
 .player-identity {
   display: flex;
   align-items: center;

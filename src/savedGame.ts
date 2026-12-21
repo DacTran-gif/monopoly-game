@@ -3,11 +3,13 @@ import { BID_INCREMENT, isValidTrade } from './engine/gameEngine'
 import type { GameState } from './engine/types'
 
 const storageKey = 'monopoly_game_save_1b_v1'
-const saveVersion = 4
+const saveVersion = 5
 
 export interface Session {
   game: GameState
   tokenColors: string[]
+  /** Thời gian đã chơi (mili giây), chỉ tính khi đang mở ván. */
+  elapsedMs?: number
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -105,7 +107,7 @@ function hasGameFields(value: unknown): value is GameState {
   if (!isRecord(value)) return false
   const {
     players, properties, currentPlayer, turnPhase, lastDice, lastCard, decks,
-    randomSeed, events, winnerId, extraRoll, consecutiveDoubles, freeParkingPot,
+    randomSeed, events, winnerId, extraRoll, consecutiveDoubles, freeParkingPot, round, timeLimitMinutes,
   } = value
   if (!Array.isArray(players) || !integerIn(players.length, 2, 6)
     || !players.every((player, index) => isRecord(player) && player.id === index
@@ -123,6 +125,7 @@ function hasGameFields(value: unknown): value is GameState {
       || turnPhase === 'AUCTION' || turnPhase === 'FINISHED' || turnPhase === 'AWAITING_TILE_SELECTION')
     && (turnPhase === 'FINISHED' ? integerIn(winnerId, 0, players.length - 1) : winnerId === null)
     && typeof extraRoll === 'boolean' && integerIn(consecutiveDoubles, 0, 2)
+    && integerIn(round, 1) && (timeLimitMinutes === null || integerIn(timeLimitMinutes, 1))
     && integerIn(randomSeed, 0, 0xffffffff) && integerIn(freeParkingPot, 0)
     && (lastDice === null || isDice(lastDice))
     && (lastCard === null || (isRecord(lastCard)
@@ -142,10 +145,13 @@ function hasGameFields(value: unknown): value is GameState {
 
 function migrateSession(value: unknown): unknown {
   if (!isRecord(value) || !isRecord(value.game)) return value
-  if (value.version === 3) return { ...value, version: 4, game: { ...value.game, trade: null } }
-  if (value.version !== 1 && value.version !== 2) return value
-  const game = value.version === 1 ? { ...value.game, actionId: 0, effects: [] } : value.game
-  return { ...value, version: 4, game: { ...game, auction: null, trade: null } }
+  let { version, game } = value
+  if (version === 1) [version, game] = [2, { ...game, actionId: 0, effects: [] }]
+  if (version === 2) [version, game] = [4, { ...game, auction: null, trade: null }]
+  if (version === 3) [version, game] = [4, { ...game, trade: null }]
+  // Ván cũ chưa đếm vòng nên bắt đầu lại từ vòng 1.
+  if (version === 4) [version, game] = [5, { ...game, round: 1, timeLimitMinutes: null }]
+  return { ...value, version, game }
 }
 
 export function loadSession(storage?: Pick<Storage, 'getItem'>): Session | null {
@@ -157,7 +163,11 @@ export function loadSession(storage?: Pick<Storage, 'getItem'>): Session | null 
       || !Array.isArray(value.tokenColors) || value.tokenColors.length !== value.game.players.length
       || !value.tokenColors.every(color => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color))) return null
 
-    return { game: value.game, tokenColors: value.tokenColors }
+    const { elapsedMs } = value
+    return {
+      game: value.game, tokenColors: value.tokenColors,
+      ...(integerIn(elapsedMs, 0) ? { elapsedMs } : {}),
+    }
   } catch {
     return null
   }

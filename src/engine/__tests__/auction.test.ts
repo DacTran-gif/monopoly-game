@@ -102,7 +102,7 @@ describe('Đấu giá', () => {
     const game = placeBid(auction(), 10 * million)
     let raw = ''
     saveSession({ game, tokenColors }, { setItem: (_, data) => { raw = data } })
-    expect(JSON.parse(raw).version).toBe(4)
+    expect(JSON.parse(raw).version).toBe(5)
     expect(loadSession({ getItem: () => raw })?.game).toEqual(game)
     for (const fields of [{ turn: 4 }, { bidders: [1, 1] }, { highestBidderId: 0 },
       { index: 4 }, { highestBid: 1 }, { highestBid: game.players[1].cash + 1 }]) {

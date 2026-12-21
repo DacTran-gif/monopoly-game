@@ -13,3 +13,19 @@ export function formatMoney(amount: number, compact = false): string {
   }
   return `${wholeVnd.format(amount)}đ`
 }
+
+const billions = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
+
+/** Mốc tiền tròn tỷ, ví dụ 1,8 tỷ. */
+export function formatBillions(amount: number): string {
+  return `${billions.format(amount / 1_000_000_000)} tỷ`
+}
+
+/** Đồng hồ đếm ngược dạng mm:ss, hoặc h:mm:ss khi từ một giờ trở lên. */
+export function formatClock(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = String(Math.floor(total / 60) % 60).padStart(2, '0')
+  const seconds = String(total % 60).padStart(2, '0')
+  return hours > 0 ? `${hours}:${minutes}:${seconds}` : `${minutes}:${seconds}`
+}

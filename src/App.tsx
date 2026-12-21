@@ -12,6 +12,7 @@ import { actingPlayerId, applyAction, initGame } from './engine/gameEngine'
 import type { GameAction } from './engine/types'
 import { popHistory, pushHistory } from './history'
 import { loadSession, saveSession, type Session } from './savedGame'
+import { advanceClock, isTimeUp, remainingMs } from './gameClock'
 
 
 const settingsKey = 'monopoly_settings_v1'
@@ -54,12 +55,41 @@ export default function App() {
   const [inGame, setInGame] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const activeSession = useRef<Session | null>(null)
+  // Giờ chơi nằm ngoài lịch sử hoàn tác: lùi nước đi không trả lại thời gian.
+  const elapsedRef = useRef(0)
+  const [elapsedMs, setElapsedMs] = useState(0)
 
   const updateSession = useCallback((next: Session) => {
-    activeSession.current = next
-    setSaveFailed(!saveSession(next))
-    setSession(next)
+    const timed = { ...next, elapsedMs: elapsedRef.current }
+    activeSession.current = timed
+    setSaveFailed(!saveSession(timed))
+    setSession(timed)
   }, [])
+
+  const clockRunning = inGame && session?.game.winnerId === null
+  useEffect(() => {
+    if (!clockRunning) return
+    const saveClock = () => {
+      if (activeSession.current) saveSession({ ...activeSession.current, elapsedMs: elapsedRef.current })
+    }
+    let last = performance.now()
+    let ticks = 0
+    const interval = window.setInterval(() => {
+      const now = performance.now()
+      const delta = now - last
+      last = now
+      if (document.visibilityState !== 'visible') return
+      elapsedRef.current = advanceClock(elapsedRef.current, delta)
+      setElapsedMs(elapsedRef.current)
+      if (++ticks % 5 === 0) saveClock()
+    }, 1000)
+    window.addEventListener('pagehide', saveClock)
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('pagehide', saveClock)
+      saveClock()
+    }
+  }, [clockRunning])
 
   const dispatchAction = useCallback((previous: Session, action: GameAction) => {
     if (activeSession.current !== previous) return
@@ -86,10 +116,20 @@ export default function App() {
     return () => window.clearTimeout(timeout)
   }, [dispatchAction, botSpeed, playing, inGame, session])
 
-  function startGame(players: PlayerSetup[]) {
+  useEffect(() => {
+    if (!playing && inGame && session && isTimeUp(session.game, elapsedMs)) dispatchAction(session, { kind: 'timeUp' })
+  }, [dispatchAction, elapsedMs, playing, inGame, session])
+
+  function restoreClock(ms: number) {
+    elapsedRef.current = ms
+    setElapsedMs(ms)
+  }
+
+  function startGame(players: PlayerSetup[], timeLimitMinutes: number | null) {
     setHistory([])
+    restoreClock(0)
     updateSession({
-      game: initGame(players.map(player => player.name), Date.now(), players.map(player => player.kind)),
+      game: initGame(players.map(player => player.name), Date.now(), players.map(player => player.kind), { timeLimitMinutes }),
       tokenColors: players.map(player => player.color),
     })
     setInGame(true)
@@ -98,12 +138,18 @@ export default function App() {
   function resumeGame() {
     if (session) {
       if (!allowUndo) setHistory([])
+      restoreClock(session.elapsedMs ?? 0)
       activeSession.current = session
       setInGame(true)
     }
   }
 
   function returnToSetup() {
+    if (activeSession.current) {
+      const timed = { ...activeSession.current, elapsedMs: elapsedRef.current }
+      saveSession(timed)
+      setSession(timed)
+    }
     activeSession.current = null
     setInGame(false)
   }
@@ -127,9 +173,9 @@ export default function App() {
   const active = inGame ? session : null
   let savedGameSummary: string | undefined
   if (session) {
-    const { players, currentPlayer, winnerId } = session.game
+    const { players, currentPlayer, winnerId, round } = session.game
     const status = winnerId === null ? `Lượt của ${players[currentPlayer].name}` : `${players[winnerId].name} đã thắng`
-    savedGameSummary = `${players.length} người chơi · ${status}`
+    savedGameSummary = `${players.length} người chơi · Vòng ${round} · ${status}`
   }
 
   return (
@@ -173,7 +219,7 @@ export default function App() {
         <main style={{ '--action-scale': scale } as CSSProperties} className="game-layout" aria-label="Ván Cờ Tỷ Phú Việt Nam">
           <GameBoard changes={changes} pot={pot} currentEffect={currentEffect} key={undoCount} positions={positions} playing={playing} game={active.game}
             tokenColors={active.tokenColors} onAction={play} />
-          <PlayerPanel onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
+          <PlayerPanel remainingMs={remainingMs(active.game, elapsedMs) ?? undefined} onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
             changes={changes} cash={cash} playing={playing} game={active.game} tokenColors={active.tokenColors} onAction={play} />
         </main>
       ) : (

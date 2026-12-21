@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  acceptTrade, applyAction, buildHouse, buyProperty, endTurn, initGame, mortgageProperty,
+  acceptTrade, applyAction, buildHouse, buyProperty, endByTime, endTurn, initGame, mortgageProperty,
   passBid, payJailFine, placeBid, proposeTrade, rejectTrade, rollDiceAndMove, selectTargetTile,
   sellHouse, unmortgageProperty, useJailCard,
 } from '../gameEngine'
@@ -51,6 +51,9 @@ const cases: Cases = {
   proposeTrade: { state: owned, action: { kind: 'proposeTrade', offer }, direct: s => proposeTrade(s, offer) },
   acceptTrade: { state: pending, action: { kind: 'acceptTrade' }, direct: acceptTrade },
   rejectTrade: { state: pending, action: { kind: 'rejectTrade' }, direct: rejectTrade },
+  timeUp: {
+    state: initGame(['An', 'Bình'], 42, [], { timeLimitMinutes: 20 }), action: { kind: 'timeUp' }, direct: endByTime,
+  },
 }
 
 describe('applyAction', () => {

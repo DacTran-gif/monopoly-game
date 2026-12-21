@@ -1,14 +1,16 @@
 import { TradeControls } from './TradeDialog'
 import type { MoneyChange } from '../animation/useEffectPlayer'
 import { MoneyLabels } from './MoneyLabels'
-import { Activity, Banknote, Bot, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Trophy, Undo2 } from 'lucide-react'
-import { board, JAIL_FINE, WIN_NET_WORTH } from '../data/boardData'
+import { Activity, Banknote, Bot, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Timer, Trophy, Undo2 } from 'lucide-react'
+import { board, JAIL_FINE, winNetWorth } from '../data/boardData'
 import { BID_INCREMENT, actingPlayerId, applyAction, calculateNetWorth } from '../engine/gameEngine'
 import type { GameAction, GameState, Ownership, Player, Property } from '../engine/types'
-import { formatMoney } from '../shared/money'
+import { formatBillions, formatClock, formatMoney } from '../shared/money'
 import './player-panel.css'
 
 interface PlayerPanelProps {
+  /** Thời gian còn lại của ván có giới hạn; bỏ trống nếu không giới hạn. */
+  remainingMs?: number
   onlineClientCanAct?: boolean
   hasHistory: boolean
   onUndo?: () => void
@@ -137,6 +139,7 @@ function PropertyList({ game, playerId, manageable, onAction }: {
 
 function PlayerOverview({ changes, game, player, color, cash }: { changes: readonly MoneyChange[]; cash: number; game: GameState; player: Player; color: string }) {
   const netWorth = calculateNetWorth(game, player.id)
+  const target = winNetWorth(game.players.length)
   return (
     <div className="player-overview">
       <div className="player-identity">
@@ -164,17 +167,17 @@ function PlayerOverview({ changes, game, player, color, cash }: { changes: reado
           <strong>{formatMoney(netWorth)}</strong>
         </div>
         <div className="player-wealth-progress">
-          <progress value={Math.min(netWorth, WIN_NET_WORTH)} max={WIN_NET_WORTH}
-            aria-label={`Tiến độ của ${player.name} tới mốc thắng 3 tỷ đồng`}
-            aria-valuetext={`${formatMoney(netWorth)} trên ${formatMoney(WIN_NET_WORTH)}`} />
-          <span aria-hidden="true">Mục tiêu 3 tỷ</span>
+          <progress value={Math.min(netWorth, target)} max={target}
+            aria-label={`Tiến độ của ${player.name} tới mốc thắng ${formatBillions(target)} đồng`}
+            aria-valuetext={`${formatMoney(netWorth)} trên ${formatMoney(target)}`} />
+          <span aria-hidden="true">Mục tiêu {formatBillions(target)}</span>
         </div>
       </div>
     </div>
   )
 }
 
-export function PlayerPanel({ onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, tokenColors, onAction }: PlayerPanelProps) {
+export function PlayerPanel({ remainingMs, onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, tokenColors, onAction }: PlayerPanelProps) {
   const winner = game.players.find(player => player.id === game.winnerId)
   const current = winner ?? game.players[game.currentPlayer]
   const { auction } = game
@@ -196,6 +199,14 @@ export function PlayerPanel({ onlineClientCanAct, hasHistory, onUndo, changes, g
         <h2 id="turn-panel-heading" className="panel-heading">
           {winner ? <Trophy size={18} aria-hidden="true" /> : <MapPin size={18} aria-hidden="true" />}
           {winner ? 'Người chiến thắng' : 'Lượt hiện tại'}
+          <span className="turn-status">
+            <span>Vòng {game.round}</span>
+            {remainingMs !== undefined && !winner && (
+              <span role="timer" aria-label="Thời gian còn lại" className={remainingMs < 60_000 ? 'turn-clock is-low' : 'turn-clock'}>
+                <Timer size={14} aria-hidden="true" /> {formatClock(remainingMs)}
+              </span>
+            )}
+          </span>
         </h2>
         <PlayerOverview changes={changes} game={game} player={current} cash={cash[current.id]} color={tokenColors[current.id]} />
 
