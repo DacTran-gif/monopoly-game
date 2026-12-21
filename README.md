@@ -9,6 +9,21 @@ Bàn cờ hiển thị dạng 3D với trống đồng, ruộng lúa và các c�
 - Kéo ngang để xoay tự do, kéo dọc để thay đổi góc nghiêng từ 22° đến 68°.
 - Bấm **Xoay trái** hoặc **Xoay phải** để xoay 90° mỗi lần. Bấm **Đặt lại** để trở về hướng ban đầu và góc nghiêng 42°.
 
+## Nhân vật
+
+Mỗi người chơi chọn một linh vật Việt Nam ở màn hình chính. Mỗi linh vật gắn với một màu quân, nên hai người không thể trùng nhau. Linh vật hiện trên đầu quân cờ, trong bảng người chơi, phòng chờ và màn hình kết quả.
+
+| Linh vật | Màu quân |
+|---|---|
+| 🐉 Rồng Vàng | Đỏ son |
+| 🐢 Rùa Thần | Xanh lam |
+| 🐯 Hổ Con | Vàng hổ phách |
+| 🐃 Trâu Vàng | Xanh lục |
+| 😺 Mèo Thần Tài | Tím |
+| 🐟 Cá Chép | Xanh ngọc |
+| 🐓 Gà Trống | Hồng |
+| 🐘 Voi Bản Đôn | Xám than |
+
 ## Kết thúc ván
 
 Khi ván kết thúc, màn hình kết quả hiện lý do thắng, bảng xếp hạng theo tổng tài sản, số vòng, thời gian chơi và số khách sạn của người thắng. Biểu đồ bên cạnh vẽ tổng tài sản của từng người qua các vòng. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu từng vòng, hoặc mở **Xem bảng số liệu**. Bấm **Chơi ván mới** để chơi lại với cùng người chơi và thời lượng. Đóng màn hình kết quả để xem bàn cờ, rồi bấm **Xem kết quả** để mở lại.
