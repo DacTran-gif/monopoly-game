@@ -662,6 +662,32 @@ describe('Đếm vòng', () => {
   })
 })
 
+describe('Lịch sử tổng tài sản theo vòng', () => {
+  it('ghi vốn ban đầu, rồi tổng tài sản của mọi người mỗi khi hết một vòng', () => {
+    const start = game()
+    expect(start.worthHistory).toEqual([[STARTING_CASH, STARTING_CASH, STARTING_CASH]])
+    const bought = buyProperty(rollDiceAndMove(start, [1, 2]))
+    const firstTurn = finishTurn(bought)
+    expect(firstTurn.worthHistory).toHaveLength(1)
+    const round2 = nextRound(bought)
+    expect(round2.round).toBe(2)
+    expect(round2.worthHistory).toHaveLength(2)
+    expect(round2.worthHistory[1]).toEqual(round2.players.map(player => calculateNetWorth(round2, player.id)))
+  })
+
+  it('ghi thêm mốc cuối khi ván kết thúc giữa vòng', () => {
+    const state = initGame(['An', 'Bình'])
+    state.players[0].cash = 1_670 * million
+    state.players[0].position = 37
+    state.properties[1] = asset()
+    const finished = rollDiceAndMove(state, [1, 2])
+    expect(finished.worthHistory).toEqual([[STARTING_CASH, STARTING_CASH], [1_800 * million, STARTING_CASH]])
+
+    const timed = applyAction(initGame(['An', 'Bình'], 1, [], { timeLimitMinutes: 20 }), { kind: 'timeUp' })
+    expect(timed.worthHistory).toEqual([[STARTING_CASH, STARTING_CASH], [STARTING_CASH, STARTING_CASH]])
+  })
+})
+
 describe('Thời lượng ván', () => {
   it('mặc định không giới hạn và lưu số phút đã chọn', () => {
     expect(game().timeLimitMinutes).toBeNull()
