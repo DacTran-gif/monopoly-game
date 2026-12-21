@@ -5,7 +5,8 @@ import { useEffectPlayer } from './animation/useEffectPlayer'
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { Building2, Gauge, House, Volume2, VolumeX } from 'lucide-react'
 import { GameBoard } from './components/GameBoard'
-import { GameSetup, type PlayerSetup } from './components/GameSetup'
+import { GameSetup } from './components/GameSetup'
+import type { PlayerSetup } from './components/LocalSetup'
 import { PlayerPanel } from './components/PlayerPanel'
 import { GameResults } from './components/GameResults'
 import { chooseBotAction } from './engine/botAI'
@@ -193,31 +194,40 @@ export default function App() {
     savedGameSummary = `${players.length} người chơi · Vòng ${round} · ${status}`
   }
 
+  const controls = (
+    <>
+      <button type="button" className="button-secondary sound-toggle" onClick={toggleSound}
+        aria-label="Âm thanh" aria-pressed={soundEnabled} title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}>
+        <SoundIcon size={18} aria-hidden="true" />
+      </button>
+      <button type="button" className="button-secondary speed-toggle"
+        onClick={() => setBotSpeed(nextBotSpeed)}
+        aria-label={`Tốc độ bot: ${botSpeed}`} title={`Tốc độ bot: ${botSpeed}`}>
+        <Gauge size={18} aria-hidden="true" /> {botSpeed}
+      </button>
+    </>
+  )
+  const header = (
+    <header className="app-header">
+      <div className="app-header-inner">
+        <div className="app-brand">
+          <span className="brand-mark"><Building2 size={20} aria-hidden="true" /></span>
+          <span>Monopoly Game</span>
+        </div>
+        {controls}
+        {active && (
+          <button type="button" aria-label="Màn hình chính" className="button-secondary restart-button" onClick={returnToSetup}>
+            <House size={16} aria-hidden="true" /> <span>Màn hình chính</span>
+          </button>
+        )}
+      </div>
+    </header>
+  )
+
   return (
     <div className="app-shell" onClickCapture={soundEnabled ? enableAudio : undefined}>
       <UpdateNotice />
-      <header className="app-header">
-        <div className="app-header-inner">
-          <div className="app-brand">
-            <span className="brand-mark"><Building2 size={20} aria-hidden="true" /></span>
-            <span>Monopoly Game</span>
-          </div>
-          <button type="button" className="button-secondary sound-toggle" onClick={toggleSound}
-            aria-label="Âm thanh" aria-pressed={soundEnabled} title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}>
-            <SoundIcon size={18} aria-hidden="true" />
-          </button>
-          <button type="button" className="button-secondary speed-toggle"
-            onClick={() => setBotSpeed(nextBotSpeed)}
-            aria-label={`Tốc độ bot: ${botSpeed}`} title={`Tốc độ bot: ${botSpeed}`}>
-            <Gauge size={18} aria-hidden="true" /> {botSpeed}
-          </button>
-          {active && (
-            <button type="button" aria-label="Màn hình chính" className="button-secondary restart-button" onClick={returnToSetup}>
-              <House size={16} aria-hidden="true" /> <span>Màn hình chính</span>
-            </button>
-          )}
-        </div>
-      </header>
+      {active && header}
 
       {saveFailed && (
         <p role="status" className="mx-auto max-w-6xl px-4 pt-3 text-sm text-red-800">
@@ -238,7 +248,7 @@ export default function App() {
           )}
         </main>
       ) : (
-        <GameSetup botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
+        <GameSetup header={header} toolbar={controls} botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
           onStart={startGame} onResume={session ? resumeGame : undefined}
           hasUnfinishedGame={session?.game.winnerId === null}
           savedGameSummary={savedGameSummary} />

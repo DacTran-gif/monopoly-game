@@ -11,7 +11,6 @@ import { maxSeats, membersFromPresence, parseRoom, roomCode, roomSeats, validCod
 
 const roomKey = 'monopoly_online_room_v1'
 const lastRoomKey = 'monopoly_last_room_v1'
-export type LobbyMode = 'create' | 'join' | Room
 
 function readRoom(storage: Storage, key: string) {
   try {
@@ -40,61 +39,6 @@ export function saveRoom(room: Room) {
   } catch {
     return false
   }
-}
-
-export function OnlineLobby({ mode, onEnter, onExit }: {
-  mode: 'create' | 'join'
-  onEnter: (room: Room) => void
-  onExit: () => void
-}) {
-  const [error, setError] = useState('')
-  const [color, setColor] = useState(palette[0].value)
-
-  function enter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const name = String(data.get('name')).trim()
-    const host = mode === 'create'
-    const code = host ? roomCode() : String(data.get('code')).trim().toUpperCase()
-    if (!name) return setError('Vui lòng nhập tên.')
-    if (!validCode(code)) return setError('Mã gồm 6 chữ hoặc số, không dùng O, 0, I, 1.')
-    let room: Room | null = null
-    try {
-      room = { code, me: { id: getClientId(), name, color, host, joined: Date.now(), bots: 0, started: null } }
-    } catch {
-      // getClientId cần localStorage; lỗi được báo ngay dưới đây.
-    }
-    if (room && saveRoom(room)) onEnter(room)
-    else setError('Không lưu được ghế. Hãy cho phép trình duyệt lưu dữ liệu và dùng kết nối an toàn.')
-  }
-
-  return (
-    <form className="setup-form grid gap-4" onSubmit={enter}>
-      <h2>{mode === 'create' ? 'Tạo phòng online' : 'Vào phòng'}</h2>
-      {mode === 'join' && <label>Mã phòng
-        <input className="room-input uppercase" name="code" maxLength={6} autoComplete="off" required />
-      </label>}
-      <label>Tên của bạn
-        <input className="room-input" name="name" maxLength={24} required />
-      </label>
-      <fieldset className="color-picker min-w-0">
-        <legend>Màu quân của bạn</legend>
-        {palette.map(item => (
-          <label className="color-option" key={item.value} title={item.name}>
-            <input type="radio" name="color" aria-label={item.name} checked={color === item.value}
-              onChange={() => setColor(item.value)} />
-            <span style={{ backgroundColor: item.value }}>{color === item.value && <Check size={14} aria-hidden="true" />}</span>
-          </label>
-        ))}
-      </fieldset>
-      <small>Nếu trùng màu, phòng sẽ chọn màu còn trống cho bạn.</small>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="button-secondary" onClick={onExit}>Quay lại</button>
-        <button className="button-primary grow">{mode === 'create' ? 'Tạo phòng' : 'Vào phòng'}</button>
-      </div>
-    </form>
-  )
 }
 
 export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: () => void; botSpeed: BotSpeed }) {
