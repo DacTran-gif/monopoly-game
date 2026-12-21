@@ -14,7 +14,7 @@ import {
   type Part,
 } from './geometry'
 
-export const tree = (xc: number, yc: number, s: number, rot: number, kind: 'round' | 'palm'): Part[] => {
+const tree = (xc: number, yc: number, s: number, rot: number, kind: 'round' | 'palm'): Part[] => {
   const L: Face[] = []
   if (kind === 'palm') {
     L.push({
@@ -291,7 +291,7 @@ export const hotel = (f: number, owner: string): Part[] => {
     box(f * 0.47, f * 0.47, f * 0.06, f * 0.06, f * 0.26, f * 0.26 + H, '#c9a24a', '#f3cf6a', 0),
   ]
 }
-export const beachHut = (f: number, owner: string | undefined, rot: number): Part[] => {
+const beachHut = (f: number, owner: string | undefined, rot: number): Part[] => {
   const w = f * 0.56,
     d = f * 0.36,
     h = f * 0.16,
@@ -315,7 +315,7 @@ export const beachHut = (f: number, owner: string | undefined, rot: number): Par
   if (owner) P.push(...flag(f, owner, rot))
   return P
 }
-export const tower = (f: number, owner: string | undefined): Part[] => [
+const tower = (f: number, owner: string | undefined): Part[] => [
   contact(f * 0.2, f * 0.16, f * 0.6, f * 0.6),
   box(f * 0.2, f * 0.16, f * 0.6, f * 0.6, f * 0.14, 0, owner || '#6b7a88', owner || '#6b7a88', 0),
   box(f * 0.24, f * 0.2, f * 0.52, f * 0.52, f * 1.6, f * 0.14, '#a9c2d4', '#4a5666', f * 0.12),
@@ -550,7 +550,7 @@ export const pawn = (xc: number, yc: number, color: string, uu: number): Part[] 
     sprite(`${xc}%`, `${yc}%`, s * 0.7, s * 1.15, 0, 0, L),
   ]
 }
-export const lanternPost = (f: number, rot: number): Part[] => {
+const lanternPost = (f: number, rot: number): Part[] => {
   const P: Part[] = [contact(f * 0.12, f * 0.3, f * 0.6, f * 0.4)]
   P.push(
     flat(
@@ -719,7 +719,7 @@ export const chest = (f: number, rot: number): Part[] => {
   )
   return P
 }
-export const villageGate = (g: number, rot: number): Part[] => {
+const villageGate = (g: number, rot: number): Part[] => {
   const P: Part[] = [
     flat(
       g * 0.02,
@@ -767,7 +767,7 @@ export const villageGate = (g: number, rot: number): Part[] => {
   P.push(...tree(g * 0.04, g * 0.7, g * 0.3, rot, 'round'), ...tree(g * 0.96, g * 0.7, g * 0.3, rot, 'round'))
   return P
 }
-export const jailHouse = (g: number, _rot: number): Part[] => {
+const jailHouse = (g: number, _rot: number): Part[] => {
   const P: Part[] = [contact(g * 0.12, g * 0.24, g * 0.8, g * 0.5)]
   const stone = '#c2b9a7',
     bars = 'repeating-linear-gradient(to right, #2a2622 0 1.2px, #5d574e 1.2px 4px)'
@@ -845,7 +845,7 @@ export const parking = (g: number, rot: number): Part[] => {
   )
   return P
 }
-export const policeBooth = (g: number, rot: number): Part[] => {
+const policeBooth = (g: number, rot: number): Part[] => {
   const P: Part[] = [contact(g * 0.14, g * 0.28, g * 0.38, g * 0.36)]
   P.push(box(g * 0.16, g * 0.3, g * 0.32, g * 0.32, g * 0.4, 0, '#f3f1ea', '#e6e2d6', 0))
   P.push(box(g * 0.15, g * 0.29, g * 0.34, g * 0.34, g * 0.05, g * 0.26, '#2f6bd0', '#2f6bd0', 0))
@@ -958,7 +958,7 @@ const coinStack = (xc: number, yc: number, f: number, z0: number, rot: number): 
     ]),
   ]
 }
-export const taxOffice = (f: number, rot: number): Part[] => {
+const taxOffice = (f: number, rot: number): Part[] => {
   const P: Part[] = [contact(f * 0.08, f * 0.3, f * 0.84, f * 0.5)]
   const wall = '#f2dfa6',
     white = '#f7f1e3'
@@ -973,7 +973,7 @@ export const taxOffice = (f: number, rot: number): Part[] => {
   P.push(...coinStack(f * 0.88, f * 0.86, f, 0, rot))
   return P
 }
-export const safeBox = (f: number, rot: number): Part[] => {
+const safeBox = (f: number, rot: number): Part[] => {
   const P: Part[] = [contact(f * 0.16, f * 0.3, f * 0.62, f * 0.5)]
   P.push(box(f * 0.16, f * 0.3, f * 0.62, f * 0.5, f * 0.05, 0, '#a07a4a', '#b8905c', 0))
   P.push(box(f * 0.2, f * 0.33, f * 0.54, f * 0.42, f * 0.44, f * 0.05, '#4a5058', '#5d646d', 0))

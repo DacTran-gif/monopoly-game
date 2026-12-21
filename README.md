@@ -9,8 +9,6 @@ Bàn cờ hiển thị dạng 3D với trống đồng, ruộng lúa và các c�
 - Kéo ngang để xoay tự do, kéo dọc để thay đổi góc nghiêng từ 22° đến 68°.
 - Bấm **Xoay trái** hoặc **Xoay phải** để xoay 90° mỗi lần. Bấm **Đặt lại** để trở về hướng ban đầu và góc nghiêng 42°.
 
-Xem [tài liệu thiết kế bàn cờ 3D](docs/design/ban-co-3d/README.md) để tra cứu mô hình, màu sắc và cách bố trí từng ô.
-
 ## Kết thúc ván
 
 Khi ván kết thúc, màn hình kết quả hiện lý do thắng, bảng xếp hạng theo tổng tài sản, số vòng, thời gian chơi và số khách sạn của người thắng. Biểu đồ bên cạnh vẽ tổng tài sản của từng người qua các vòng. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu từng vòng, hoặc mở **Xem bảng số liệu**. Bấm **Chơi ván mới** để chơi lại với cùng người chơi và thời lượng. Đóng màn hình kết quả để xem bàn cờ, rồi bấm **Xem kết quả** để mở lại.
