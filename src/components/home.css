@@ -36,7 +36,8 @@
   position: relative;
   min-height: 100dvh;
   padding: clamp(64px, 9vh, 104px) clamp(12px, 3vw, 32px) 40px;
-  background-color: #dcdec6;
+  /* Ảnh nền 4 vùng miền; màu dự phòng gần màu sương ở giữa ảnh. */
+  background: #dcdec6 url("../assets/home-bg.webp") center / cover no-repeat;
 }
 
 .home-toolbar {
@@ -56,7 +57,14 @@
   display: flex;
   align-items: center;
   gap: 14px;
+  width: fit-content;
+  max-width: 100%;
   margin-bottom: 22px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 22px;
+  /* Lớp sương mờ để chữ đọc được dù nằm trên cảnh nào của ảnh nền. */
+  background: #eef0e2d9;
+  backdrop-filter: blur(6px);
 }
 
 .home-logo {
@@ -362,6 +370,15 @@
 }
 
 @media (width < 720px) {
+  /* Màn dọc: cảnh Tây Bắc ở đầu trang, cảnh Phan Thiết ở cuối trang. */
+  .home-screen {
+    background-image: url("../assets/home-bg.webp"), url("../assets/home-bg.webp");
+    background-size: 230% auto, 230% auto;
+    background-position: left top, right bottom;
+    background-repeat: no-repeat;
+    padding-bottom: 170px;
+  }
+
   .home-logo {
     width: 52px;
     height: 52px;
