@@ -1,0 +1,81 @@
+.board-tile-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(25rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #aab9a6;
+  border-radius: 1rem;
+  background: #f7f4ea;
+  color: #163d32;
+  box-shadow: 0 12px 35px #102b2040;
+}
+
+.board-tile-dialog::backdrop {
+  background: #172e25aa;
+}
+
+.board-tile-dialog-inner {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.15rem;
+}
+
+.board-tile-dialog-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.board-tile-dialog-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.board-tile-dialog-heading button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0.35rem;
+  border: 1px solid #aab9a6;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #163d32;
+}
+
+.rent-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rent-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.35rem;
+}
+
+.rent-table th, .rent-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid #d5dece;
+}
+
+.rent-table th {
+  text-align: left;
+  white-space: nowrap;
+  font-weight: inherit;
+}
+
+.rent-table td { text-align: right; }
+.rent-table tr[aria-current] {
+  background: #d5eadb;
+  font-weight: 800;
+}
+
+.rent-note {
+  font-size: 0.8125rem;
+  color: #465e4e;
+}

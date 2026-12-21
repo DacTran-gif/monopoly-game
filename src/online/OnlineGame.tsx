@@ -43,7 +43,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
   const [pending, setPending] = useState(false)
   const [scale, setScale] = useState(1)
   const [resultsDismissed, setResultsDismissed] = useState(false)
-  const { playing, positions, cash, pot, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
+  const { playing, positions, cash, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
 
   function send(event: 'state' | 'action' | 'sync', payload: object) {
     void connection.send({ type: 'broadcast', event, payload }).then(result => {
@@ -148,7 +148,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
       {session && (
         <main className="game-layout" style={{ '--action-scale': scale } as CSSProperties}>
           <GameBoard game={session.game} tokenColors={session.tokenColors} positions={positions}
-            playing={playing} locked={locked} onAction={play} changes={changes} pot={pot} currentEffect={currentEffect} />
+            playing={playing} locked={locked} onAction={play} currentEffect={currentEffect} />
           <PlayerPanel game={session.game} tokenColors={session.tokenColors} cash={cash} changes={changes}
             hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked}
             onShowResults={finished ? () => setResultsDismissed(false) : undefined} />

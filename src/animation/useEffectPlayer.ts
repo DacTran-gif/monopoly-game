@@ -4,14 +4,13 @@ import { buildTimeline } from './timeline'
 
 export interface MoneyChange {
   id: string
-  effect: Extract<GameEffect, { type: 'cash' | 'pot' }>
+  effect: Extract<GameEffect, { type: 'cash' }>
   duration: number
   expires: number
 }
 
 function snapshot(game: GameState | null) {
   return {
-    pot: game?.freeParkingPot ?? 0,
     positions: game?.players.map(player => player.position) ?? [],
     cash: game?.players.map(player => player.cash) ?? [],
     currentEffect: null as GameEffect | null,
@@ -50,7 +49,6 @@ export function useEffectPlayer(game: GameState | null, onEffect?: (effect: Game
 
     const timeline = buildTimeline(game.effects, { teleport: teleportMs })
     const { positions, cash } = snapshot(completed)
-    let pot = completed.freeParkingPot
     const actionId = game.actionId
     let index = 0
     let timer: number | undefined
@@ -64,15 +62,14 @@ export function useEffectPlayer(game: GameState | null, onEffect?: (effect: Game
         onEffect?.(effect)
         if (effect.type === 'move' || effect.type === 'teleport') positions[effect.playerId] = effect.to
         if (effect.type === 'cash') cash[effect.playerId] += effect.amount
-        if (effect.type === 'pot') pot += effect.amount
-        // Nhãn tồn tại độc lập với bước cash (500 ms) và pot (0 ms).
-        if (effect.type === 'cash' || effect.type === 'pot') {
+        // Nhãn tồn tại độc lập với bước cash (500 ms).
+        if (effect.type === 'cash') {
           const labelDuration = 900 * scale
           const change = { id: `${actionId}-${index}`, effect, duration: labelDuration, expires: performance.now() + labelDuration }
           setChanges(list => [...list, change])
         }
         if (duration > 0) {
-          setFrame({ pot, positions: [...positions], cash: [...cash], currentEffect: effect })
+          setFrame({ positions: [...positions], cash: [...cash], currentEffect: effect })
           // Với bàn 3D, đợi trình duyệt vẽ bước đi trước khi tính thời gian
           // để máy chậm không bỏ qua quân đang nhảy hoặc chuyển vào tù.
           const schedule = () => { timer = window.setTimeout(advance, duration * scale) }

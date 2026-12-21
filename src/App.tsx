@@ -4,7 +4,7 @@ import { actionScale, botDelays, nextBotSpeed, readBotSpeed } from './animation/
 import { useEffectPlayer } from './animation/useEffectPlayer'
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
 import { Building2, Gauge, House, Volume2, VolumeX } from 'lucide-react'
-import { BoardModeContext, GameBoard, type BoardMode } from './components/GameBoard'
+import { GameBoard } from './components/GameBoard'
 import { GameSetup, type PlayerSetup } from './components/GameSetup'
 import { PlayerPanel } from './components/PlayerPanel'
 import { GameResults } from './components/GameResults'
@@ -28,7 +28,6 @@ function readSettings() {
 }
 
 export default function App() {
-  const [boardMode, setBoardMode] = useState<BoardMode>(() => readSettings().boardMode === 'Phẳng' ? 'Phẳng' : '3D')
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false)
   const [botSpeed, setBotSpeed] = useState(() => readBotSpeed(readSettings().botSpeed))
   const [allowUndo, setAllowUndo] = useState(() => readSettings().allowUndo !== false)
@@ -46,11 +45,13 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(settingsKey, JSON.stringify({ ...readSettings(), soundEnabled, botSpeed, allowUndo, boardMode }))
+      // Bỏ khóa boardMode của bản có bàn cờ phẳng trước đây.
+      const { boardMode: _removed, ...previous } = readSettings()
+      localStorage.setItem(settingsKey, JSON.stringify({ ...previous, soundEnabled, botSpeed, allowUndo }))
     } catch {
       // Vẫn áp dụng lựa chọn trong phiên này nếu không thể lưu.
     }
-  }, [soundEnabled, botSpeed, allowUndo, boardMode])
+  }, [soundEnabled, botSpeed, allowUndo])
 
   const [session, setSession] = useState<Session | null>(() => loadSession())
   const [inGame, setInGame] = useState(false)
@@ -106,7 +107,7 @@ export default function App() {
     updateSession({ ...previous, game })
   }, [updateSession, botSpeed, allowUndo])
 
-  const { playing, positions, cash, changes, currentEffect, pot } = useEffectPlayer(
+  const { playing, positions, cash, changes, currentEffect } = useEffectPlayer(
     inGame && session ? session.game : null, playEffectSound, scale, 360,
   )
 
@@ -193,7 +194,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell" data-board-mode={boardMode} onClickCapture={soundEnabled ? enableAudio : undefined}>
+    <div className="app-shell" onClickCapture={soundEnabled ? enableAudio : undefined}>
       <UpdateNotice />
       <header className="app-header">
         <div className="app-header-inner">
@@ -210,10 +211,6 @@ export default function App() {
             aria-label={`Tốc độ bot: ${botSpeed}`} title={`Tốc độ bot: ${botSpeed}`}>
             <Gauge size={18} aria-hidden="true" /> {botSpeed}
           </button>
-          <button type="button" className="button-secondary mode-toggle" aria-label={`Bàn cờ: ${boardMode}`}
-            onClick={() => setBoardMode(mode => mode === '3D' ? 'Phẳng' : '3D')}>
-            Bàn cờ: {boardMode}
-          </button>
           {active && (
             <button type="button" aria-label="Màn hình chính" className="button-secondary restart-button" onClick={returnToSetup}>
               <House size={16} aria-hidden="true" /> <span>Màn hình chính</span>
@@ -228,10 +225,9 @@ export default function App() {
         </p>
       )}
 
-      <BoardModeContext.Provider value={boardMode}>
       {active ? (
         <main style={{ '--action-scale': scale } as CSSProperties} className="game-layout" aria-label="Ván Cờ Tỷ Phú Việt Nam">
-          <GameBoard changes={changes} pot={pot} currentEffect={currentEffect} key={undoCount} positions={positions} playing={playing} game={active.game}
+          <GameBoard currentEffect={currentEffect} key={undoCount} positions={positions} playing={playing} game={active.game}
             tokenColors={active.tokenColors} onAction={play} />
           <PlayerPanel remainingMs={remainingMs(active.game, elapsedMs) ?? undefined}
             onShowResults={playing ? undefined : () => setResultsDismissed(false)} onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
@@ -247,7 +243,6 @@ export default function App() {
           hasUnfinishedGame={session?.game.winnerId === null}
           savedGameSummary={savedGameSummary} />
       )}
-      </BoardModeContext.Provider>
     </div>
   )
 }

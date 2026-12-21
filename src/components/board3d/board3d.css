@@ -521,7 +521,56 @@
   }
 }
 
-.app-shell[data-board-mode='3D']:has(.b3-frame) {
+.app-shell:has(.b3-frame) {
   min-height: 100dvh;
   background: #efe6d2 url('./clouds.svg') repeat;
+}
+
+/* Lật thẻ Cơ Hội, Khí Vận */
+.card-scene {
+  width: 100%;
+  perspective: 800px;
+}
+
+.card-turn {
+  display: grid;
+  transform-style: preserve-3d;
+  transform: rotateY(180deg);
+}
+
+.card-turn > * {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.card-turn .drawn-card {
+  transform: rotateY(180deg);
+}
+
+.card-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  background: #175caa;
+  color: white;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 3px #ffffff50;
+}
+
+.card-back[data-deck='chance'] {
+  background: #ff933d;
+  color: #452007;
+}
+
+@keyframes card-flip {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(180deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-turn[data-flipping] {
+    animation: card-flip calc(360ms * var(--action-scale, 1)) ease-in-out calc(300ms * var(--action-scale, 1)) both;
+  }
 }
