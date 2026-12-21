@@ -12,6 +12,10 @@ Bàn cờ mặc định hiển thị ở chế độ 3D với trống đồng, r
 
 Xem [tài liệu thiết kế bàn cờ 3D](docs/design/ban-co-3d/README.md) để tra cứu mô hình, màu sắc và cách bố trí từng ô.
 
+## Kết thúc ván
+
+Khi ván kết thúc, màn hình kết quả hiện lý do thắng, bảng xếp hạng theo tổng tài sản, số vòng, thời gian chơi và số khách sạn của người thắng. Biểu đồ bên cạnh vẽ tổng tài sản của từng người qua các vòng. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu từng vòng, hoặc mở **Xem bảng số liệu**. Bấm **Chơi ván mới** để chơi lại với cùng người chơi và thời lượng. Đóng màn hình kết quả để xem bàn cờ, rồi bấm **Xem kết quả** để mở lại.
+
 ## Cài đặt và chạy
 
 Cài Node.js và npm, sau đó mở terminal tại thư mục gốc của dự án.

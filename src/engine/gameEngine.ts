@@ -69,6 +69,7 @@ export function initGame(
     })),
     properties: {}, currentPlayer: 0, turnPhase: 'ROLL', extraRoll: false, freeParkingPot: 0,
     consecutiveDoubles: 0, lastDice: null, lastCard: null, winnerId: null, round: 1, timeLimitMinutes,
+    worthHistory: [names.map(() => STARTING_CASH)],
     randomSeed: seed >>> 0,
     events: [`Ván mới bắt đầu. Đến lượt ${names[0]}.`],
     decks: {
@@ -123,7 +124,12 @@ export function calculateNetWorth(state: GameState, playerId: number): number {
   }, state.players[playerId].cash)
 }
 
+function recordWorth(state: GameState) {
+  state.worthHistory.push(state.players.map(player => calculateNetWorth(state, player.id)))
+}
+
 function declareWinner(state: GameState, winner: Player) {
+  recordWorth(state)
   state.winnerId = winner.id
   state.effects.push({ type: 'win', playerId: winner.id })
   state.turnPhase = 'FINISHED'
@@ -651,7 +657,10 @@ export function endTurn(state: GameState): GameState {
     do {
       next.currentPlayer = (next.currentPlayer + 1) % next.players.length
     } while (current(next).bankrupt)
-    if (next.currentPlayer <= previous) next.round++
+    if (next.currentPlayer <= previous) {
+      recordWorth(next)
+      next.round++
+    }
     next.consecutiveDoubles = 0
     record(next, `Đến lượt ${current(next).name}.`)
   } else {

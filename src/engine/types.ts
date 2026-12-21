@@ -140,6 +140,8 @@ export interface GameState {
   round: number
   /** Số phút của ván; null là không giới hạn. */
   timeLimitMinutes: number | null
+  /** Tổng tài sản của từng người: mốc đầu là lúc bắt đầu, sau đó là cuối mỗi vòng, mốc cuối là lúc kết thúc ván. */
+  worthHistory: number[][]
   randomSeed: number
   decks: Record<Deck, Card[]>
 }

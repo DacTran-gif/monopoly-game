@@ -124,7 +124,7 @@ describe('Giao dịch giữa người chơi', () => {
     const game = proposeTrade(setup(), offer())
     let raw = ''
     saveSession({ game, tokenColors }, { setItem: (_, value) => { raw = value } })
-    expect(JSON.parse(raw).version).toBe(5)
+    expect(JSON.parse(raw).version).toBe(6)
     expect(loadSession({ getItem: () => raw })?.game).toEqual(game)
     function restore(version: number, trade: unknown) {
       return loadSession({ getItem: () => JSON.stringify({ version, tokenColors, game: { ...game, trade } }) })
@@ -132,6 +132,6 @@ describe('Giao dịch giữa người chơi', () => {
     for (const bad of [undefined, {}, offer(side()), offer(side(0, [5])), { ...offer(), toId: 0 }]) {
       expect(restore(4, bad)).toBeNull()
     }
-    expect(restore(3, undefined)?.game).toEqual({ ...game, trade: null })
+    expect(restore(3, undefined)?.game).toEqual({ ...game, trade: null, worthHistory: [] })
   })
 })

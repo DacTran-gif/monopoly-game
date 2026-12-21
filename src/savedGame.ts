@@ -3,7 +3,7 @@ import { BID_INCREMENT, isValidTrade } from './engine/gameEngine'
 import type { GameState } from './engine/types'
 
 const storageKey = 'monopoly_game_save_1b_v1'
-const saveVersion = 5
+const saveVersion = 6
 
 export interface Session {
   game: GameState
@@ -108,6 +108,7 @@ function hasGameFields(value: unknown): value is GameState {
   const {
     players, properties, currentPlayer, turnPhase, lastDice, lastCard, decks,
     randomSeed, events, winnerId, extraRoll, consecutiveDoubles, freeParkingPot, round, timeLimitMinutes,
+    worthHistory,
   } = value
   if (!Array.isArray(players) || !integerIn(players.length, 2, 6)
     || !players.every((player, index) => isRecord(player) && player.id === index
@@ -126,6 +127,9 @@ function hasGameFields(value: unknown): value is GameState {
     && (turnPhase === 'FINISHED' ? integerIn(winnerId, 0, players.length - 1) : winnerId === null)
     && typeof extraRoll === 'boolean' && integerIn(consecutiveDoubles, 0, 2)
     && integerIn(round, 1) && (timeLimitMinutes === null || integerIn(timeLimitMinutes, 1))
+    && Array.isArray(worthHistory) && worthHistory.length <= round + 1
+    && worthHistory.every(worth => Array.isArray(worth) && worth.length === players.length
+      && worth.every(amount => integerIn(amount, 0)))
     && integerIn(randomSeed, 0, 0xffffffff) && integerIn(freeParkingPot, 0)
     && (lastDice === null || isDice(lastDice))
     && (lastCard === null || (isRecord(lastCard)
@@ -151,6 +155,8 @@ function migrateSession(value: unknown): unknown {
   if (version === 3) [version, game] = [4, { ...game, trade: null }]
   // Ván cũ chưa đếm vòng nên bắt đầu lại từ vòng 1.
   if (version === 4) [version, game] = [5, { ...game, round: 1, timeLimitMinutes: null }]
+  // Ván cũ không có lịch sử tài sản nên biểu đồ chỉ có các vòng chơi sau khi nâng cấp.
+  if (version === 5) [version, game] = [6, { ...game, worthHistory: [] }]
   return { ...value, version, game }
 }
 

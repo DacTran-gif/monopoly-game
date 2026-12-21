@@ -25,7 +25,7 @@ describe('Lưu và phục hồi ván chơi', () => {
     delete legacy.actionId
     delete legacy.effects
     storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 1, game: legacy }))
-    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, actionId: 0, effects: [] } })
+    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, actionId: 0, effects: [], worthHistory: [] } })
   })
 
   it.each([
@@ -43,13 +43,13 @@ describe('Lưu và phục hồi ván chơi', () => {
     expect(loadSession(storage)).toBeNull()
   })
 
-  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 5', () => {
+  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 6', () => {
     const storage = memoryStorage()
     const game = rollDiceAndMove(session.game, [1, 2])
     expect(game.effects.length).toBeGreaterThan(0)
     expect(game.actionId).toBe(1)
     expect(saveSession({ ...session, game }, storage)).toBe(true)
-    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(5)
+    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(6)
     expect(loadSession(storage)?.game).toEqual(game)
   })
 
@@ -59,8 +59,29 @@ describe('Lưu và phục hồi ván chơi', () => {
     const legacy = JSON.parse(JSON.stringify(game))
     delete legacy.round
     delete legacy.timeLimitMinutes
+    delete legacy.worthHistory
     storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 4, game: legacy }))
-    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, round: 1, timeLimitMinutes: null } })
+    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, round: 1, timeLimitMinutes: null, worthHistory: [] } })
+  })
+
+  it('nâng cấp ván phiên bản 5 với lịch sử tài sản rỗng', () => {
+    const storage = memoryStorage()
+    const legacy = JSON.parse(JSON.stringify(session.game))
+    delete legacy.worthHistory
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, game: legacy }))
+    expect(loadSession(storage)?.game).toEqual({ ...session.game, worthHistory: [] })
+  })
+
+  it.each([
+    { worthHistory: undefined },
+    { worthHistory: [[1]] },
+    { worthHistory: [[1, -1]] },
+    { worthHistory: [[1, 1.5]] },
+    { worthHistory: [[1, 1], [1, 1], [1, 1]] },
+  ])('từ chối ván phiên bản 6 có lịch sử tài sản không hợp lệ %j', fields => {
+    const storage = memoryStorage()
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 6, game: { ...session.game, ...fields } }))
+    expect(loadSession(storage)).toBeNull()
   })
 
   it.each([
@@ -70,9 +91,9 @@ describe('Lưu và phục hồi ván chơi', () => {
     { timeLimitMinutes: 0 },
     { timeLimitMinutes: '30' },
     { timeLimitMinutes: undefined },
-  ])('từ chối ván phiên bản 5 có vòng hoặc thời lượng không hợp lệ %j', fields => {
+  ])('từ chối ván phiên bản 6 có vòng hoặc thời lượng không hợp lệ %j', fields => {
     const storage = memoryStorage()
-    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, game: { ...session.game, ...fields } }))
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 6, game: { ...session.game, ...fields } }))
     expect(loadSession(storage)).toBeNull()
   })
 
@@ -85,7 +106,7 @@ describe('Lưu và phục hồi ván chơi', () => {
 
   it.each([-1, 1.5, '10', null])('bỏ qua thời gian đã chơi không hợp lệ %j nhưng vẫn giữ ván', elapsedMs => {
     const storage = memoryStorage()
-    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, elapsedMs }))
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 6, elapsedMs }))
     expect(loadSession(storage)).toEqual(session)
   })
 

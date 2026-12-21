@@ -7,6 +7,7 @@ import { Building2, Gauge, House, Volume2, VolumeX } from 'lucide-react'
 import { BoardModeContext, GameBoard, type BoardMode } from './components/GameBoard'
 import { GameSetup, type PlayerSetup } from './components/GameSetup'
 import { PlayerPanel } from './components/PlayerPanel'
+import { GameResults } from './components/GameResults'
 import { chooseBotAction } from './engine/botAI'
 import { actingPlayerId, applyAction, initGame } from './engine/gameEngine'
 import type { GameAction } from './engine/types'
@@ -53,6 +54,7 @@ export default function App() {
 
   const [session, setSession] = useState<Session | null>(() => loadSession())
   const [inGame, setInGame] = useState(false)
+  const [resultsDismissed, setResultsDismissed] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const activeSession = useRef<Session | null>(null)
   // Giờ chơi nằm ngoài lịch sử hoàn tác: lùi nước đi không trả lại thời gian.
@@ -127,6 +129,7 @@ export default function App() {
 
   function startGame(players: PlayerSetup[], timeLimitMinutes: number | null) {
     setHistory([])
+    setResultsDismissed(false)
     restoreClock(0)
     updateSession({
       game: initGame(players.map(player => player.name), Date.now(), players.map(player => player.kind), { timeLimitMinutes }),
@@ -138,6 +141,7 @@ export default function App() {
   function resumeGame() {
     if (session) {
       if (!allowUndo) setHistory([])
+      setResultsDismissed(false)
       restoreClock(session.elapsedMs ?? 0)
       activeSession.current = session
       setInGame(true)
@@ -170,7 +174,17 @@ export default function App() {
     updateSession(previous.session)
   }
 
+  function playAgain() {
+    const previous = activeSession.current
+    if (!previous) return
+    const { players, timeLimitMinutes } = previous.game
+    startGame(players.map(player => ({
+      name: player.name, kind: player.kind ?? 'human', color: previous.tokenColors[player.id],
+    })), timeLimitMinutes)
+  }
+
   const active = inGame ? session : null
+  const showResults = !!active && active.game.winnerId !== null && !playing && !resultsDismissed
   let savedGameSummary: string | undefined
   if (session) {
     const { players, currentPlayer, winnerId, round } = session.game
@@ -219,8 +233,13 @@ export default function App() {
         <main style={{ '--action-scale': scale } as CSSProperties} className="game-layout" aria-label="Ván Cờ Tỷ Phú Việt Nam">
           <GameBoard changes={changes} pot={pot} currentEffect={currentEffect} key={undoCount} positions={positions} playing={playing} game={active.game}
             tokenColors={active.tokenColors} onAction={play} />
-          <PlayerPanel remainingMs={remainingMs(active.game, elapsedMs) ?? undefined} onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
+          <PlayerPanel remainingMs={remainingMs(active.game, elapsedMs) ?? undefined}
+            onShowResults={playing ? undefined : () => setResultsDismissed(false)} onUndo={allowUndo ? undo : undefined} hasHistory={history.length > 0}
             changes={changes} cash={cash} playing={playing} game={active.game} tokenColors={active.tokenColors} onAction={play} />
+          {showResults && (
+            <GameResults game={active.game} tokenColors={active.tokenColors} elapsedMs={elapsedMs}
+              onClose={() => setResultsDismissed(true)} onHome={returnToSetup} onNewGame={playAgain} />
+          )}
         </main>
       ) : (
         <GameSetup botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
