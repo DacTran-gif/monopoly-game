@@ -43,14 +43,50 @@ describe('Lưu và phục hồi ván chơi', () => {
     expect(loadSession(storage)).toBeNull()
   })
 
-  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 4', () => {
+  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 5', () => {
     const storage = memoryStorage()
     const game = rollDiceAndMove(session.game, [1, 2])
     expect(game.effects.length).toBeGreaterThan(0)
     expect(game.actionId).toBe(1)
     expect(saveSession({ ...session, game }, storage)).toBe(true)
-    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(4)
+    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(5)
     expect(loadSession(storage)?.game).toEqual(game)
+  })
+
+  it('nâng cấp ván phiên bản 4 về vòng 1 và không giới hạn thời gian', () => {
+    const storage = memoryStorage()
+    const game = rollDiceAndMove(session.game, [1, 2])
+    const legacy = JSON.parse(JSON.stringify(game))
+    delete legacy.round
+    delete legacy.timeLimitMinutes
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 4, game: legacy }))
+    expect(loadSession(storage)).toEqual({ ...session, game: { ...game, round: 1, timeLimitMinutes: null } })
+  })
+
+  it.each([
+    { round: 0 },
+    { round: 1.5 },
+    { round: undefined },
+    { timeLimitMinutes: 0 },
+    { timeLimitMinutes: '30' },
+    { timeLimitMinutes: undefined },
+  ])('từ chối ván phiên bản 5 có vòng hoặc thời lượng không hợp lệ %j', fields => {
+    const storage = memoryStorage()
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, game: { ...session.game, ...fields } }))
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('lưu và phục hồi thời gian đã chơi cùng thời lượng ván', () => {
+    const storage = memoryStorage()
+    const game = initGame(['Lan', 'Máy'], 27, ['human', 'bot'], { timeLimitMinutes: 45 })
+    expect(saveSession({ ...session, game, elapsedMs: 125_000 }, storage)).toBe(true)
+    expect(loadSession(storage)).toEqual({ ...session, game, elapsedMs: 125_000 })
+  })
+
+  it.each([-1, 1.5, '10', null])('bỏ qua thời gian đã chơi không hợp lệ %j nhưng vẫn giữ ván', elapsedMs => {
+    const storage = memoryStorage()
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, elapsedMs }))
+    expect(loadSession(storage)).toEqual(session)
   })
 
   it('ghi đè sau từng bước và phục hồi đúng lượt bot, tài sản, màu và bộ thẻ', () => {

@@ -6,9 +6,12 @@ import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Bot, Building2, Check, Play, UserRound } from 'lucide-react'
 import type { PlayerKind } from '../engine/types'
 import { DiceFace } from './DiceFace'
+import { STARTING_CASH, winNetWorth } from '../data/boardData'
+import { formatBillions } from '../shared/money'
 import './setup-options.css'
 
 const playerCounts = [2, 3, 4, 5, 6]
+const timeLimits = [20, 30, 45, 60, null] as const
 export interface PlayerSetup {
   name: string
   color: string
@@ -61,7 +64,7 @@ interface GameSetupProps {
   allowUndo: boolean
   onAllowUndoChange: (enabled: boolean) => void
   hasUnfinishedGame: boolean
-  onStart: (players: PlayerSetup[]) => void
+  onStart: (players: PlayerSetup[], timeLimitMinutes: number | null) => void
   onResume?: () => void
   savedGameSummary?: string
 }
@@ -70,6 +73,7 @@ export function GameSetup({ botSpeed, allowUndo, onAllowUndoChange, onStart, onR
   const [online, setOnline] = useState<LobbyMode | null>(() => onlineEnabled ? restoreRoom() : null)
   const overwriteDialog = useRef<HTMLDialogElement>(null)
   const [count, setCount] = useState(2)
+  const [timeLimit, setTimeLimit] = useState<number | null>(null)
   const [players, setPlayers] = useState(initialPlayers)
   const activePlayers = players.slice(0, count)
 
@@ -105,7 +109,7 @@ export function GameSetup({ botSpeed, allowUndo, onAllowUndoChange, onStart, onR
   function startNewGame() {
     onStart(activePlayers.map((player, index) => ({
       ...player, name: player.name.trim() || defaultName(player.kind, index),
-    })))
+    })), timeLimit)
   }
 
   if (online && typeof online === 'object') {
@@ -157,6 +161,25 @@ export function GameSetup({ botSpeed, allowUndo, onAllowUndoChange, onStart, onR
               ))}
             </div>
           </fieldset>
+
+          <fieldset className="count-picker mt-4">
+            <legend>Thời lượng ván</legend>
+            <div className="count-options">
+              {timeLimits.map(option => (
+                <label key={option ?? 'none'} className="count-option">
+                  <input type="radio" name="time-limit" value={option ?? ''} checked={timeLimit === option}
+                    onChange={() => setTimeLimit(option)} />
+                  <span>{option === null ? 'Không giới hạn' : `${option} phút`}</span>
+                </label>
+              ))}
+            </div>
+            <p className="setup-hint">
+              {timeLimit === null ? 'Chơi đến khi có người chạm mốc thắng.' : 'Hết giờ, ai có tổng tài sản cao nhất thắng.'}
+            </p>
+          </fieldset>
+          <p className="setup-rules-summary">
+            Vốn {formatBillions(STARTING_CASH)} · Thắng khi đạt {formatBillions(winNetWorth(count))}
+          </p>
 
           <div className="setup-players">
             {activePlayers.map((player, index) => (

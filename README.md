@@ -46,7 +46,9 @@ Phòng dùng Supabase Presence và Broadcast công khai, phù hợp để chơi 
 | Tiền khởi đầu | Mỗi người nhận **1.000.000.000đ** khi bắt đầu ván. |
 | Lương qua Xuất Phát | Nhận **100.000.000đ** khi đi qua hoặc dừng tại ô Xuất Phát. |
 | Tiền phạt ra tù | Người chơi có thể nộp **100.000.000đ** để ra tù. |
-| Điều kiện thắng | Bạn thắng ngay khi tổng tài sản đạt **3.000.000.000đ** hoặc khi bạn là người cuối cùng chưa phá sản. Tổng tài sản gồm tiền mặt, giá mua các tài sản chưa thế chấp và chi phí xây các công trình hiện có. |
+| Điều kiện thắng | Bạn thắng ngay khi tổng tài sản chạm mốc theo số người lúc bắt đầu ván: **1,8 tỷ** khi chơi 2 người, **2,2 tỷ** khi chơi 3 người, **2,5 tỷ** khi chơi từ 4 người trở lên. Bạn cũng thắng khi là người cuối cùng chưa phá sản. Tổng tài sản gồm tiền mặt, giá mua các tài sản chưa thế chấp và chi phí xây các công trình hiện có. |
+| Thời lượng ván | Khi thiết lập ván, chọn **20, 30, 45, 60 phút** hoặc **Không giới hạn**. Đồng hồ chỉ chạy khi ván đang mở trên màn hình. Hết giờ, người còn chơi có tổng tài sản cao nhất thắng; bằng nhau thì người ngồi trước thắng. Ván online không giới hạn thời gian. |
+| Vòng | Ván bắt đầu ở vòng 1 và sang vòng mới mỗi khi lượt quay lại người ngồi đầu. Lượt tung thêm vì ra đôi không tính là vòng mới. |
 | Xây nhà | Có thể xây ngay khi mua đất, dù chưa sở hữu đủ bộ màu. Nếu sở hữu nhiều ô cùng màu, bạn phải xây đều bằng cách chọn ô có ít nhà nhất trong số đó. Các ô cùng màu bạn sở hữu đều phải chưa thế chấp. |
 | Tiền thuê đất trống | Khi bạn sở hữu trọn bộ màu và tất cả các ô trong bộ đều chưa xây, tiền thuê mỗi ô bằng **1,5 lần** mức thuê đất trống. |
 | Quỹ Bãi Đỗ Xe | Tiền thuế, tiền phạt nộp ngân hàng theo thẻ và phí bảo trì theo thẻ được cộng vào quỹ. Người dừng tại ô Bãi Đỗ Xe Miễn Phí nhận toàn bộ số tiền trong quỹ, sau đó quỹ trở về **0đ**. |

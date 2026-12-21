@@ -3,7 +3,12 @@ import type { BoardSpace, Card, Color, Deck, Land, Property } from '../engine/ty
 export const STARTING_CASH = 1_000_000_000
 export const START_SALARY = 100_000_000
 export const JAIL_FINE = 100_000_000
-export const WIN_NET_WORTH = 3_000_000_000
+/** Mốc tổng tài sản để thắng, theo số người lúc bắt đầu ván. */
+export function winNetWorth(playerCount: number): number {
+  if (playerCount <= 2) return 1_800_000_000
+  if (playerCount === 3) return 2_200_000_000
+  return 2_500_000_000
+}
 export const JAIL_POSITION = 10
 export const FREE_PARKING_POSITION = 20
 

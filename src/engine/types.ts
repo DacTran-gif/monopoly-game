@@ -118,6 +118,7 @@ export type GameAction =
   | { kind: 'proposeTrade'; offer: TradeOffer }
   | { kind: 'acceptTrade' }
   | { kind: 'rejectTrade' }
+  | { kind: 'timeUp' }
 
 export interface GameState {
   trade: TradeOffer | null
@@ -135,6 +136,10 @@ export interface GameState {
   lastCard: { deck: Deck; card: Card } | null
   events: string[]
   winnerId: number | null
+  /** Vòng hiện tại, tăng mỗi khi lượt quay lại người ngồi đầu. */
+  round: number
+  /** Số phút của ván; null là không giới hạn. */
+  timeLimitMinutes: number | null
   randomSeed: number
   decks: Record<Deck, Card[]>
 }
