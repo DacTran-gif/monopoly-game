@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { characterOf, characters } from './characters'
 import { palette } from './palette'
@@ -13,6 +14,19 @@ describe('Linh vật', () => {
     expect(characterOf('#AA3545')).toMatchObject({ name: 'Rồng Vàng', emoji: '🐉' })
     expect(characterOf('#2a5eb2')?.name).toBe('Rùa Thần')
     expect(characterOf('#485766')?.emoji).toBe('🐘')
+  })
+
+  it('mỗi linh vật có một ảnh SVG riêng', () => {
+    expect(new Set(characters.map(c => c.art)).size).toBe(8)
+    for (const c of characters) expect(c.art).toMatch(/^data:image\/svg\+xml|\.svg$/)
+  })
+
+  it('mọi ảnh linh vật dùng khung 100×120 và viền nâu', () => {
+    for (const name of ['rong-vang', 'rua-than', 'ho-con', 'trau-vang', 'meo-than-tai', 'ca-chep', 'ga-trong', 'voi-ban-don']) {
+      const svg = readFileSync(new URL(`../assets/mascots/${name}.svg`, import.meta.url), 'utf8')
+      expect(svg, name).toContain('viewBox="0 0 100 120"')
+      expect(svg, name).toContain('stroke="#3a220c"')
+    }
   })
 
   it('màu lạ không có linh vật', () => {
