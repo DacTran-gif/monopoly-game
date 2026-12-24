@@ -43,7 +43,7 @@ Cài Node.js và npm, sau đó mở terminal tại thư mục gốc của dự �
 
 Sao chép `.env.example` thành `.env.local`. Điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` của dự án Supabase cho phép kênh Realtime công khai. Chỉ dùng khóa publishable vì Vite đưa các biến này vào mã trình duyệt. Khởi động lại Vite hoặc build lại sau khi cấu hình. Thiếu một trong hai biến thì trò chơi chỉ hiện chế độ trên cùng thiết bị.
 
-Chọn **Tạo phòng online** và gửi mã sáu ký tự cho bạn bè. Người khác chọn **Vào phòng** rồi nhập mã. Chủ phòng có thể thêm ghế bot và bấm **Bắt đầu** để chốt 2–6 ghế. Chủ phòng xử lý thao tác, chạy bot và lưu ván riêng trên trình duyệt của mình. Khách nhận trạng thái qua Realtime và chỉ thao tác khi được quyền. Người vào sau khi chốt ghế chỉ có thể xem. Không có hoàn tác trong ván online.
+Chọn **Tạo phòng**, rồi trong phòng chờ bấm **Sao chép mã** hoặc **Chia sẻ** để gửi mã sáu ký tự cho bạn bè. Người khác nhập mã rồi chọn **Vào phòng**. Phòng chờ hiện đủ 6 ghế, kể cả ghế trống. Chủ phòng có thể thêm hoặc bớt ghế bot và bấm **Bắt đầu ván** để chốt 2–6 ghế. Chủ phòng xử lý thao tác, chạy bot và lưu ván riêng trên trình duyệt của mình. Khách nhận trạng thái qua Realtime và chỉ thao tác khi được quyền. Người vào sau khi chốt ghế chỉ có thể xem. Không có hoàn tác trong ván online.
 
 Tải lại cùng tab để kết nối lại và khôi phục ghế. Khi chủ phòng mất kết nối, khách tạm dừng cho đến khi chủ phòng trở lại. Chọn **Rời phòng** để xóa thông tin phòng khỏi tab.
 
