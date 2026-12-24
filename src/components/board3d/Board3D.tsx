@@ -154,7 +154,7 @@ export function Board3D({
                     slot={group.findIndex((p) => p.id === id)}
                     count={group.length}
                     color={tokenColors[id]}
-                    emoji={characterOf(tokenColors[id])?.emoji}
+                    art={characterOf(tokenColors[id])?.art}
                     name={game.currentPlayer === id ? player.name : undefined}
                     motion={motion}
                   />

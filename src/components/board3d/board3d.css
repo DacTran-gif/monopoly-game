@@ -346,7 +346,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .b3-stage:not([data-dragging]) .b3-board,
   .b3-stage:not([data-dragging]) .b3-name,
-  .b3-stage:not([data-dragging]) .b3-badge,
   .b3-stage:not([data-dragging]) .b3-figure,
   .b3-stage:not([data-dragging]) .b3-model [style*='var(--spin)'] {
     transition: transform 0.7s ease;
@@ -401,17 +400,6 @@
 .b3-body {
   position: absolute;
   inset: 0;
-}
-.b3-badge {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  transform-origin: 50% 100%;
-  border: 2px solid;
-  border-radius: 50%;
-  background: #fff8e8;
-  box-shadow: 0 2px 4px #30180750;
-  line-height: 1;
 }
 .b3-name {
   position: absolute;

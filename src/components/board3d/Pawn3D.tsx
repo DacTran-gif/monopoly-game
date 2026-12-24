@@ -17,18 +17,17 @@ type Props = {
   count: number
   color: string
   name?: string
-  /** Emoji linh vật hiện trên đầu quân. */
-  emoji?: string
+  /** Ảnh linh vật: có thì quân là tượng đứng trên đế màu. */
+  art?: string
   unit: number
   motion?: 'hop' | 'leave' | 'arrive'
 }
 
-export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, emoji, unit, motion }: Props) {
+export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, art, unit, motion }: Props) {
   const [x, y] = pawnPoint(index, slot, count)
-  const [shadow, body] = useMemo(() => pawn(x, y, color, unit), [x, y, color, unit])
-  const lift = unit * 0.64 + 2
-  const badge = Math.max(18, Math.round(unit * 0.44))
-  // translateZ đẩy nhãn về phía người xem để công trình phía sau ô (như cổng Xuất phát) không che mất.
+  const [shadow, body] = useMemo(() => pawn(x, y, color, unit, art), [x, y, color, unit, art])
+  const lift = art ? unit * 0.54 * 1.55 + 2 : unit * 0.64 + 2
+  // translateZ đẩy tên về phía người xem để công trình phía sau ô (như cổng Xuất phát) không che mất.
   const above = (offset: number) => ({
     left: body.style.left,
     top: body.style.top,
@@ -44,13 +43,7 @@ export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, em
           ))}
         </div>
       </div>
-      {emoji && (
-        <span className="b3-badge" aria-hidden="true"
-          style={{ ...above(lift), width: badge, height: badge, fontSize: badge * 0.62, borderColor: color }}>
-          {emoji}
-        </span>
-      )}
-      {name && <strong className="b3-name" style={above(emoji ? lift + badge + 3 : lift)}>{name}</strong>}
+      {name && <strong className="b3-name" style={above(lift)}>{name}</strong>}
     </div>
   )
 })

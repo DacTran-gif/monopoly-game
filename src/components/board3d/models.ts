@@ -484,8 +484,49 @@ export const landmark = (kind: NonNullable<Land['landmark']>, g: number, rot: nu
   }
   return P
 }
-export const pawn = (xc: number, yc: number, color: string, uu: number): Part[] => {
+/** Quân cờ. Có `art` (ảnh linh vật) thì dựng tượng đứng trên đế màu, không có thì dựng quân cột cũ. */
+export const pawn = (xc: number, yc: number, color: string, uu: number, art?: string): Part[] => {
   const s = uu * 0.54
+  if (art) {
+    const statue: Face[] = [
+      {
+        style: {
+          position: 'absolute',
+          boxSizing: 'border-box',
+          left: `6%`,
+          top: `84%`,
+          width: `88%`,
+          height: `15%`,
+          borderRadius: `50%`,
+          background: `radial-gradient(ellipse at 40% 30%, ${shade(color, 0.35)}, ${color} 55%, ${shade(color, -0.4)})`,
+          boxShadow: `0 2px 0 ${shade(color, -0.5)}`,
+        },
+      },
+      {
+        style: {
+          position: 'absolute',
+          left: `0`,
+          top: `0`,
+          width: `100%`,
+          height: `93%`,
+          // Ngoặc kép bắt buộc: data URI của SVG có dấu nháy đơn.
+          background: `url("${art}") center bottom / contain no-repeat`,
+        },
+      },
+    ]
+    return [
+      flat(
+        `calc(${xc}% - ${q(s * 0.5)}px)`,
+        `calc(${yc}% - ${q(s * 0.22)}px)`,
+        s,
+        s * 0.44,
+        0.3,
+        'radial-gradient(closest-side, rgba(30,20,10,0.38), transparent)',
+        '50%',
+      ),
+      sprite(`${xc}%`, `${yc}%`, s * 1.15, s * 1.55, 0, 0, statue),
+    ]
+  }
   const L: Face[] = [
     {
       style: {
