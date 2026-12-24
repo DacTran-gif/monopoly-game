@@ -1,12 +1,11 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Landmark } from 'lucide-react'
 import type { BotSpeed } from '../animation/botSpeed'
 import { onlineEnabled } from '../online/client'
 import { WaitingRoom, restoreRoom } from '../online/OnlineLobby'
 import type { Room } from '../online/room'
 import { LocalSetup, type LocalSetupProps } from './LocalSetup'
 import { OnlineEntry } from './OnlineEntry'
-import './home.css'
+import { HomeFrame } from './HomeFrame'
 
 type Tab = 'online' | 'local'
 const tabs: { id: Tab; label: string }[] = [
@@ -16,7 +15,7 @@ const tabs: { id: Tab; label: string }[] = [
 
 interface GameSetupProps extends LocalSetupProps {
   botSpeed: BotSpeed
-  /** Thanh đầu trang khi đang trong phòng online. */
+  /** Thanh đầu trang khi ván online đã bắt đầu. */
   header: ReactNode
   /** Nút âm thanh và tốc độ bot ở màn hình chính. */
   toolbar: ReactNode
@@ -28,12 +27,7 @@ export function GameSetup({ botSpeed, header, toolbar, ...local }: GameSetupProp
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({})
 
   if (room) {
-    return (
-      <>
-        {header}
-        <WaitingRoom room={room} onExit={() => setRoom(null)} botSpeed={botSpeed} />
-      </>
-    )
+    return <WaitingRoom room={room} onExit={() => setRoom(null)} botSpeed={botSpeed} header={header} toolbar={toolbar} />
   }
 
   function moveTab(event: KeyboardEvent<HTMLDivElement>) {
@@ -51,16 +45,7 @@ export function GameSetup({ botSpeed, header, toolbar, ...local }: GameSetupProp
   const localPanel = <LocalSetup {...local} />
 
   return (
-    <main className="home-screen">
-      <div className="home-toolbar">{toolbar}</div>
-      <div className="home-content">
-        <header className="home-brand">
-          <span className="home-logo" aria-hidden="true"><Landmark size={34} strokeWidth={1.8} /></span>
-          <div>
-            <h1>Cờ Tỷ Phú Việt Nam</h1>
-            <p>Mua đất, xây nhà, thu tiền thuê khắp dải đất hình chữ S</p>
-          </div>
-        </header>
+    <HomeFrame toolbar={toolbar}>
         <section className="home-card" aria-label="Bắt đầu chơi">
           {onlineEnabled ? (
             <>
@@ -82,7 +67,6 @@ export function GameSetup({ botSpeed, header, toolbar, ...local }: GameSetupProp
             </>
           ) : localPanel}
         </section>
-      </div>
-    </main>
+    </HomeFrame>
   )
 }

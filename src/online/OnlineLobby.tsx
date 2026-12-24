@@ -2,10 +2,11 @@ import type { BotSpeed } from '../animation/botSpeed'
 import { OnlineGame, type Handlers } from './OnlineGame'
 import { hostPresent, initialSession } from './protocol'
 import { saveHost } from './hostSave'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { getClient, getClientId } from './client'
 import { MascotIcon } from '../components/MascotIcon'
+import { HomeFrame } from '../components/HomeFrame'
 import { maxSeats, membersFromPresence, parseRoom, roomSeats, type Member, type Room, type Seat } from './room'
 
 const roomKey = 'monopoly_online_room_v1'
@@ -40,7 +41,17 @@ export function saveRoom(room: Room) {
   }
 }
 
-export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: () => void; botSpeed: BotSpeed }) {
+interface WaitingRoomProps {
+  room: Room
+  onExit: () => void
+  botSpeed: BotSpeed
+  /** Thanh đầu trang, chỉ hiện khi ván đã bắt đầu. */
+  header: ReactNode
+  /** Nút âm thanh và tốc độ bot trong phòng chờ. */
+  toolbar: ReactNode
+}
+
+export function WaitingRoom({ room, onExit, botSpeed, header, toolbar }: WaitingRoomProps) {
   const handlers = useRef<Handlers | null>(null)
   const [roster, setRoster] = useState<Seat[] | null>(room.me.started)
   const [generation, setGeneration] = useState(0)
@@ -124,12 +135,18 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
 
   if (roster && channel) {
     const paused = !me.host && !hostPresent(roster, members) ? 'Chủ phòng đã rời, ván tạm dừng' : status
-    return <OnlineGame room={room} seats={roster} connection={channel} handlers={handlers}
-      paused={paused} botSpeed={botSpeed} leave={leave} generation={generation} />
+    return (
+      <>
+        {header}
+        <OnlineGame room={room} seats={roster} connection={channel} handlers={handlers}
+          paused={paused} botSpeed={botSpeed} leave={leave} generation={generation} />
+      </>
+    )
   }
 
   return (
-    <section className="setup-form mx-auto my-6 grid w-[min(94%,32rem)] gap-3 min-w-0">
+    <HomeFrame toolbar={toolbar}>
+    <section className="home-card lobby-card setup-form grid gap-3 min-w-0">
       <h2>Phòng <span className="font-mono tracking-widest">{code}</span></h2>
       {notice ? <p role="status">{notice}</p> : (
         <>
@@ -160,5 +177,6 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
       {error && <p role="alert">{error}</p>}
       <button className="button-secondary" onClick={leave}>Rời phòng</button>
     </section>
+    </HomeFrame>
   )
 }
