@@ -118,9 +118,17 @@
   line-height: 1;
   place-items: center;
   border-radius: 999px;
+  background: var(--token);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 800;
+}
+
+.results-token.has-art {
+  overflow: hidden;
+  padding: 1px;
+  background: #fff8e8;
+  box-shadow: 0 0 0 2px var(--token);
 }
 
 .results-name {

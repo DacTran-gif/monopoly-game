@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { ChartLine, House, RotateCcw, Trophy, X } from 'lucide-react'
 import type { GameState } from '../engine/types'
 import { formatDuration, leadSummary, standings, winHeadline, winSummary } from '../results'
 import { formatBillions } from '../shared/money'
 import { characterOf } from '../shared/characters'
+import { MascotIcon } from './MascotIcon'
 import { WorthChart } from './WorthChart'
 import './game-results.css'
 
@@ -48,8 +49,9 @@ export function GameResults({ game, tokenColors, elapsedMs, onClose, onHome, onN
             {rows.map(row => (
               <li key={row.player.id} className={row.rank === 1 ? 'is-winner' : undefined}>
                 <span className="results-rank">{row.rank}</span>
-                <span className="results-token" style={{ background: tokenColors[row.player.id] }} aria-hidden="true">
-                  {characterOf(tokenColors[row.player.id])?.emoji ?? row.player.id + 1}
+                <span className={`results-token${characterOf(tokenColors[row.player.id]) ? ' has-art' : ''}`}
+                  style={{ '--token': tokenColors[row.player.id] } as CSSProperties} aria-hidden="true">
+                  <MascotIcon color={tokenColors[row.player.id]} fallback={row.player.id + 1} />
                 </span>
                 <span className="results-name">{row.player.name}</span>
                 <span className="results-meta">{row.player.bankrupt ? 'Phá sản' : `${row.properties} ô`}</span>

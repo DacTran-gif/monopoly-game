@@ -11,18 +11,18 @@ Bàn cờ hiển thị dạng 3D với trống đồng, ruộng lúa và các c�
 
 ## Nhân vật
 
-Mỗi người chơi chọn một linh vật Việt Nam ở màn hình chính. Mỗi linh vật gắn với một màu quân, nên hai người không thể trùng nhau. Linh vật hiện trên đầu quân cờ, trong bảng người chơi, phòng chờ và màn hình kết quả.
+Mỗi người chơi chọn một linh vật Việt Nam ở màn hình chính. Mỗi linh vật gắn với một màu quân, nên hai người không thể trùng nhau. Trên bàn cờ, linh vật là quân cờ: một tượng đứng trên đế mang màu người chơi. Hình linh vật cũng hiện trong bảng người chơi, phòng chờ và màn hình kết quả.
 
-| Linh vật | Màu quân |
-|---|---|
-| 🐉 Rồng Vàng | Đỏ son |
-| 🐢 Rùa Thần | Xanh lam |
-| 🐯 Hổ Con | Vàng hổ phách |
-| 🐃 Trâu Vàng | Xanh lục |
-| 😺 Mèo Thần Tài | Tím |
-| 🐟 Cá Chép | Xanh ngọc |
-| 🐓 Gà Trống | Hồng |
-| 🐘 Voi Bản Đôn | Xám than |
+| Linh vật | | Màu quân |
+|---|---|---|
+| <img src="src/assets/mascots/rong-vang.svg" width="40" alt=""> | Rồng Vàng | Đỏ son |
+| <img src="src/assets/mascots/rua-than.svg" width="40" alt=""> | Rùa Thần | Xanh lam |
+| <img src="src/assets/mascots/ho-con.svg" width="40" alt=""> | Hổ Con | Vàng hổ phách |
+| <img src="src/assets/mascots/trau-vang.svg" width="40" alt=""> | Trâu Vàng | Xanh lục |
+| <img src="src/assets/mascots/meo-than-tai.svg" width="40" alt=""> | Mèo Thần Tài | Tím |
+| <img src="src/assets/mascots/ca-chep.svg" width="40" alt=""> | Cá Chép | Xanh ngọc |
+| <img src="src/assets/mascots/ga-trong.svg" width="40" alt=""> | Gà Trống | Hồng |
+| <img src="src/assets/mascots/voi-ban-don.svg" width="40" alt=""> | Voi Bản Đôn | Xám than |
 
 ## Kết thúc ván
 

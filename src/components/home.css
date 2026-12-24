@@ -223,20 +223,20 @@
   outline-offset: 2px;
 }
 
-.token-emoji,
-.character-emoji {
+.token-art,
+.character-art {
   display: grid;
   place-items: center;
+  overflow: hidden;
+  padding: 2px;
   border-radius: 50%;
   background: #fff8e8;
   box-shadow: 0 0 0 3px var(--token);
-  line-height: 1;
 }
 
-.token-emoji {
-  width: 34px;
-  height: 34px;
-  font-size: 1.3rem;
+.token-art {
+  width: 36px;
+  height: 36px;
 }
 
 .online-entry-hint {
@@ -284,10 +284,9 @@
   outline-offset: 2px;
 }
 
-.character-emoji {
-  width: 30px;
-  height: 30px;
-  font-size: 1.1rem;
+.character-art {
+  width: 32px;
+  height: 32px;
 }
 
 .character-name {

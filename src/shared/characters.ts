@@ -11,21 +11,20 @@ import { palette } from './palette'
 export interface Character {
   color: string
   name: string
-  emoji: string
   /** URL ảnh SVG của linh vật (có thể là data URI). */
   art: string
 }
 
 /** Linh vật Việt Nam, mỗi linh vật gắn với một màu quân theo thứ tự `palette`. */
 const mascots = [
-  { name: 'Rồng Vàng', emoji: '🐉', art: rongVang },
-  { name: 'Rùa Thần', emoji: '🐢', art: ruaThan },
-  { name: 'Hổ Con', emoji: '🐯', art: hoCon },
-  { name: 'Trâu Vàng', emoji: '🐃', art: trauVang },
-  { name: 'Mèo Thần Tài', emoji: '😺', art: meoThanTai },
-  { name: 'Cá Chép', emoji: '🐟', art: caChep },
-  { name: 'Gà Trống', emoji: '🐓', art: gaTrong },
-  { name: 'Voi Bản Đôn', emoji: '🐘', art: voiBanDon },
+  { name: 'Rồng Vàng', art: rongVang },
+  { name: 'Rùa Thần', art: ruaThan },
+  { name: 'Hổ Con', art: hoCon },
+  { name: 'Trâu Vàng', art: trauVang },
+  { name: 'Mèo Thần Tài', art: meoThanTai },
+  { name: 'Cá Chép', art: caChep },
+  { name: 'Gà Trống', art: gaTrong },
+  { name: 'Voi Bản Đôn', art: voiBanDon },
 ] as const
 
 export const characters: readonly Character[] = palette.map((item, index) => ({ color: item.value, ...mascots[index] }))

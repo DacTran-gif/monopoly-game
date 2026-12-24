@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { characters } from '../shared/characters'
+import { MascotIcon } from './MascotIcon'
 import { getClientId } from '../online/client'
 import { lastRoom, saveRoom } from '../online/OnlineLobby'
 import { roomCode, validCode, type Room } from '../online/room'
@@ -50,7 +51,7 @@ export function OnlineEntry({ onEnter }: { onEnter: (room: Room) => void }) {
             <label className="token-option" key={character.color} style={{ '--token': character.color } as CSSProperties}>
               <input type="radio" name="color" aria-label={character.name} checked={color === character.color}
                 onChange={() => setColor(character.color)} />
-              <span className="token-emoji" aria-hidden="true">{character.emoji}</span>
+              <span className="token-art" aria-hidden="true"><MascotIcon color={character.color} /></span>
               <span aria-hidden="true">{character.name}</span>
             </label>
           ))}

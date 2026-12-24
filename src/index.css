@@ -418,3 +418,11 @@ button:not(:disabled) {
   .board-status { display: none; }
   .mobile-latest { display: block; padding: 0 14px 10px; overflow-wrap: anywhere; background: #fffdf5; }
 }
+
+/* Hình linh vật nhỏ trong các vòng tròn (bảng người chơi, phòng chờ, kết quả, ô chọn nhân vật). */
+.mascot-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

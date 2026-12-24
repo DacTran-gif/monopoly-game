@@ -1,5 +1,6 @@
 import { palette } from '../shared/palette'
 import { characters } from '../shared/characters'
+import { MascotIcon } from './MascotIcon'
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { ArrowRight, Bot, Play, UserRound } from 'lucide-react'
 import type { PlayerKind } from '../engine/types'
@@ -156,7 +157,7 @@ export function LocalSetup({ allowUndo, onAllowUndoChange, onStart, onResume, sa
                     style={{ '--token': character.color } as CSSProperties}>
                     <input type="radio" name={`character-${index}`} aria-label={character.name}
                       checked={player.color === character.color} onChange={() => changeColor(index, character.color)} />
-                    <span className="character-emoji" aria-hidden="true">{character.emoji}</span>
+                    <span className="character-art" aria-hidden="true"><MascotIcon color={character.color} /></span>
                     <span className="character-name" aria-hidden="true">{character.name}</span>
                   </label>
                 ))}

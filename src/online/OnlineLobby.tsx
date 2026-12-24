@@ -5,7 +5,7 @@ import { saveHost } from './hostSave'
 import { useEffect, useRef, useState } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { getClient, getClientId } from './client'
-import { characterOf } from '../shared/characters'
+import { MascotIcon } from '../components/MascotIcon'
 import { maxSeats, membersFromPresence, parseRoom, roomSeats, type Member, type Room, type Seat } from './room'
 
 const roomKey = 'monopoly_online_room_v1'
@@ -137,8 +137,8 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
           <ol className="grid gap-2">
             {seats.map(seat => (
               <li key={seat.id} className="flex items-center gap-3 rounded-lg border border-stone-200 p-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full text-base leading-none" style={{ backgroundColor: seat.color }}
-                  aria-hidden="true">{characterOf(seat.color)?.emoji}</span>
+                <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-[#fff8e8] p-0.5"
+                  style={{ borderColor: seat.color }} aria-hidden="true"><MascotIcon color={seat.color} /></span>
                 <strong className="break-all">{seat.name}{seat.id === me.id && ' (bạn)'}</strong>
                 <small className="ml-auto shrink-0">{seat.bot ? 'Bot' : seat.id === host?.id ? 'Chủ phòng'
                   : members.some(m => m.id === seat.id) ? 'Đã vào' : 'Mất kết nối'}</small>
