@@ -10,8 +10,8 @@ describe('Phòng chờ', () => {
     expect(seatTags(seat('me'), ctx)).toEqual(['Chủ phòng', 'Bạn'])
   })
 
-  it('bot chỉ có nhãn Bot, không bao giờ mất kết nối', () => {
-    expect(seatTags(seat('bot-1', true), ctx)).toEqual(['Bot'])
+  it('bot không có nhãn vì tên đã là Bot N, và không bao giờ mất kết nối', () => {
+    expect(seatTags(seat('bot-1', true), ctx)).toEqual([])
   })
 
   it('khách đang kết nối không có nhãn', () => {
