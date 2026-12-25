@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { board } from '../../data/boardData'
-import { flag, hotel, landmark, modelForTile, town, village } from './models'
+import { flag, hotel, landmark, modelForTile, pawn, town, village } from './models'
 
 const color = '#2476aa'
 const model = (index: number, buildings?: number) =>
@@ -47,4 +47,16 @@ it('hai nhà có một thân nhà phố, bốn nhà có hai thân nhà phố', (
       ),
     ).toHaveLength(count)
   }
+})
+
+it('quân có ảnh linh vật dựng tượng trên đế màu', () => {
+  const art = "data:image/svg+xml,%3csvg%20a='1'%3e"
+  const [, figure] = pawn(50, 82, '#aa3545', 60, art)
+  const [, plain] = pawn(50, 82, '#aa3545', 60)
+  expect(figure.faces).toHaveLength(2)
+  expect(String(figure.faces[1].style.background)).toContain(`url("${art}")`)
+  expect(String(figure.faces[0].style.background)).toContain('#aa3545')
+  expect(parseFloat(String(figure.style.width))).toBeGreaterThan(parseFloat(String(plain.style.width)))
+  expect(plain.faces).toHaveLength(4)
+  expect(JSON.stringify(pawn(50, 82, '#aa3545', 60, art))).not.toMatch(/NaN|undefined|Infinity/)
 })

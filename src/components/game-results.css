@@ -1,0 +1,399 @@
+.results-dialog {
+  width: min(960px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 2px solid #c9a14a;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px #10201a66;
+}
+
+.results-dialog::backdrop {
+  background: #102b2099;
+}
+
+.results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: 22px;
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.results-summary {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.results-close {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf5;
+}
+
+.results-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 48px;
+}
+
+.results-trophy {
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 999px;
+  background: #f6e7bf;
+  color: #7a5310;
+}
+
+.results-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7a5310;
+}
+
+.results-heading h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.results-lede {
+  margin: 8px 0 14px;
+  font-size: 0.9rem;
+  color: #4f6158;
+}
+
+.results-ranking {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.results-ranking li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.results-ranking li.is-winner {
+  border-color: #e2cf9c;
+  background: #f8efd8;
+}
+
+.results-rank {
+  width: 1.1rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #4f6158;
+}
+
+.results-ranking li.is-winner .results-rank {
+  color: #7a5310;
+}
+
+.results-token {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  line-height: 1;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--token);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.results-token.has-art {
+  overflow: hidden;
+  padding: 1px;
+  background: #fff8e8;
+  box-shadow: 0 0 0 2px var(--token);
+}
+
+.results-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.results-meta {
+  font-size: 0.78rem;
+  color: #4f6158;
+}
+
+.results-worth {
+  min-width: 4.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-stats {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.results-stats > div {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #e2d9bd;
+  border-radius: 12px;
+  background: #faf5e6;
+}
+
+.results-stats dt {
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4f6158;
+}
+
+.results-stats dd {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.results-actions button {
+  flex: 1;
+  justify-content: center;
+}
+
+.results-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e2d9bd;
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.results-chart h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 800;
+}
+
+.results-story {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #4f6158;
+}
+
+.worth-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.worth-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.worth-key {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.worth-seat {
+  font-size: 0.7rem;
+  color: #4f6158;
+}
+
+.worth-seat::before { content: "("; }
+.worth-seat::after { content: ")"; }
+
+.worth-plot {
+  position: relative;
+}
+
+.worth-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.worth-plot svg:focus-visible {
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.worth-grid {
+  stroke: #e6e3d3;
+  stroke-width: 1;
+}
+
+.worth-axis {
+  fill: #4f6158;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.worth-target {
+  stroke: #4f6158;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.worth-target-label {
+  fill: #4f6158;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.worth-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.worth-crosshair {
+  stroke: #9aa59e;
+  stroke-width: 1;
+}
+
+.worth-dot,
+.worth-end {
+  stroke: #fffdf8;
+  stroke-width: 2;
+}
+
+.worth-end-label {
+  fill: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.worth-tooltip {
+  position: absolute;
+  top: 8px;
+  z-index: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 9.5rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdf5;
+  box-shadow: 0 6px 18px #10201a24;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+.worth-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #4f6158;
+  white-space: nowrap;
+}
+
+.worth-tooltip i {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.worth-tooltip b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.worth-table {
+  margin-top: 8px;
+  font-size: 0.78rem;
+}
+
+.worth-table summary {
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.worth-table-scroll {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid #e6e3d3;
+  border-radius: 8px;
+}
+
+.worth-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.worth-table th,
+.worth-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #eeebdd;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.worth-table th:first-child {
+  text-align: left;
+}
+
+.worth-table thead th {
+  position: sticky;
+  top: 0;
+  background: #faf5e6;
+}
+
+.worth-chart-empty {
+  padding: 24px 0;
+  font-size: 0.85rem;
+  color: #4f6158;
+}
+
+@media (width < 760px) {
+  .results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

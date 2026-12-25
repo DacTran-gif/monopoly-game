@@ -14,11 +14,10 @@ export function formatMoney(amount: number, compact = false): string {
   return `${wholeVnd.format(amount)}đ`
 }
 
-const billions = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
-
-/** Mốc tiền tròn tỷ, ví dụ 1,8 tỷ. */
-export function formatBillions(amount: number): string {
-  return `${billions.format(amount / 1_000_000_000)} tỷ`
+/** Số tiền theo tỷ với dấu phẩy thập phân, ví dụ 1,8 tỷ hoặc 2,52 tỷ. */
+export function formatBillions(amount: number, fractionDigits = 1): string {
+  const format = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: fractionDigits })
+  return `${format.format(amount / 1_000_000_000)} tỷ`
 }
 
 /** Đồng hồ đếm ngược dạng mm:ss, hoặc h:mm:ss khi từ một giờ trở lên. */

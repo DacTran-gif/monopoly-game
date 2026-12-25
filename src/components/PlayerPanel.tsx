@@ -1,16 +1,20 @@
 import { TradeControls } from './TradeDialog'
 import type { MoneyChange } from '../animation/useEffectPlayer'
 import { MoneyLabels } from './MoneyLabels'
-import { Activity, Banknote, Bot, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Timer, Trophy, Undo2 } from 'lucide-react'
+import { Activity, Banknote, Bot, ChartLine, ChevronDown, Dices, House, Hotel, KeyRound, Landmark, MapPin, SkipForward, Timer, Trophy, Undo2 } from 'lucide-react'
 import { board, JAIL_FINE, winNetWorth } from '../data/boardData'
 import { BID_INCREMENT, actingPlayerId, applyAction, calculateNetWorth } from '../engine/gameEngine'
 import type { GameAction, GameState, Ownership, Player, Property } from '../engine/types'
 import { formatBillions, formatClock, formatMoney } from '../shared/money'
+import { characterOf } from '../shared/characters'
+import { MascotIcon } from './MascotIcon'
 import './player-panel.css'
 
 interface PlayerPanelProps {
   /** Thời gian còn lại của ván có giới hạn; bỏ trống nếu không giới hạn. */
   remainingMs?: number
+  /** Mở lại hộp thoại kết quả sau khi ván kết thúc. */
+  onShowResults?: () => void
   onlineClientCanAct?: boolean
   hasHistory: boolean
   onUndo?: () => void
@@ -140,11 +144,12 @@ function PropertyList({ game, playerId, manageable, onAction }: {
 function PlayerOverview({ changes, game, player, color, cash }: { changes: readonly MoneyChange[]; cash: number; game: GameState; player: Player; color: string }) {
   const netWorth = calculateNetWorth(game, player.id)
   const target = winNetWorth(game.players.length)
+  const hasArt = Boolean(characterOf(color))
   return (
     <div className="player-overview">
       <div className="player-identity">
-        <span className="panel-token" style={{ backgroundColor: color }} aria-hidden="true">
-          {player.id + 1}
+        <span className={`panel-token${hasArt ? ' has-art' : ''}`} style={hasArt ? { borderColor: color } : { backgroundColor: color }} aria-hidden="true">
+          <MascotIcon color={color} fallback={player.id + 1} />
         </span>
         <div className="player-name">
           <div className="player-name-line">
@@ -177,7 +182,7 @@ function PlayerOverview({ changes, game, player, color, cash }: { changes: reado
   )
 }
 
-export function PlayerPanel({ remainingMs, onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, tokenColors, onAction }: PlayerPanelProps) {
+export function PlayerPanel({ remainingMs, onShowResults, onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, tokenColors, onAction }: PlayerPanelProps) {
   const winner = game.players.find(player => player.id === game.winnerId)
   const current = winner ?? game.players[game.currentPlayer]
   const { auction } = game
@@ -211,6 +216,11 @@ export function PlayerPanel({ remainingMs, onlineClientCanAct, hasHistory, onUnd
         <PlayerOverview changes={changes} game={game} player={current} cash={cash[current.id]} color={tokenColors[current.id]} />
 
         <p className="mobile-latest" role="status">{game.events.at(-1) ?? 'Sẵn sàng tung xúc xắc.'}</p>
+        {winner && onShowResults && (
+          <button type="button" className="button-primary mx-4 mb-3" onClick={onShowResults}>
+            <ChartLine size={16} aria-hidden="true" /> Xem kết quả
+          </button>
+        )}
         {!game.trade && onUndo && (
           <button type="button" className="button-secondary mx-4 mb-3" onClick={onUndo}
             disabled={!hasHistory || playing || game.winnerId !== null}>

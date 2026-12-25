@@ -2,7 +2,7 @@ import { board } from '../data/boardData'
 import type { GameEffect } from '../engine/types'
 
 export type Durations = Partial<Record<GameEffect['type'], number>>
-export const defaultDurations = { dice: 600, move: 140, card: 900, cash: 500 }
+const defaultDurations = { dice: 600, move: 140, card: 900, cash: 500 }
 
 export interface TimelineStep {
   effect: GameEffect

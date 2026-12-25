@@ -17,13 +17,22 @@ type Props = {
   count: number
   color: string
   name?: string
+  /** Ảnh linh vật: có thì quân là tượng đứng trên đế màu. */
+  art?: string
   unit: number
   motion?: 'hop' | 'leave' | 'arrive'
 }
 
-export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, unit, motion }: Props) {
+export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, art, unit, motion }: Props) {
   const [x, y] = pawnPoint(index, slot, count)
-  const [shadow, body] = useMemo(() => pawn(x, y, color, unit), [x, y, color, unit])
+  const [shadow, body] = useMemo(() => pawn(x, y, color, unit, art), [x, y, color, unit, art])
+  const lift = art ? unit * 0.54 * 1.55 + 2 : unit * 0.64 + 2
+  // translateZ đẩy tên về phía người xem để công trình phía sau ô (như cổng Xuất phát) không che mất.
+  const above = (offset: number) => ({
+    left: body.style.left,
+    top: body.style.top,
+    transform: body.style.transform + ' translateY(-' + offset + 'px) translateZ(' + Math.round(unit * 0.8) + 'px)',
+  })
   return (
     <div className="b3-pawn" style={tilePosition(index)} data-motion={motion} aria-hidden="true">
       <Part3D part={shadow} />
@@ -34,18 +43,7 @@ export const Pawn3D = memo(function Pawn3D({ index, slot, count, color, name, un
           ))}
         </div>
       </div>
-      {name && (
-        <strong
-          className="b3-name"
-          style={{
-            left: body.style.left,
-            top: body.style.top,
-            transform: body.style.transform + ' translateY(-' + (unit * 0.64 + 2) + 'px)',
-          }}
-        >
-          {name}
-        </strong>
-      )}
+      {name && <strong className="b3-name" style={above(lift)}>{name}</strong>}
     </div>
   )
 })

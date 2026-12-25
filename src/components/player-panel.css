@@ -442,3 +442,10 @@
 }
 .trade-asset input { width: 20px; height: 20px; flex-shrink: 0; accent-color: #163d32; }
 .trade-actions { justify-content: flex-end; }
+
+/* Biểu tượng linh vật thay cho số ghế. */
+.panel-token.has-art {
+  overflow: hidden;
+  padding: 1px;
+  background: #fff8e8;
+}

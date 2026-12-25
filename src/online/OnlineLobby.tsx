@@ -2,81 +2,59 @@ import type { BotSpeed } from '../animation/botSpeed'
 import { OnlineGame, type Handlers } from './OnlineGame'
 import { hostPresent, initialSession } from './protocol'
 import { saveHost } from './hostSave'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Copy, Minus, Plus, Share2 } from 'lucide-react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { Check } from 'lucide-react'
-import { palette } from '../shared/palette'
 import { getClient, getClientId } from './client'
-import { maxSeats, membersFromPresence, roomCode, roomSeats, validCode, validMember, type Member, type Room, type Seat } from './room'
+import { MascotIcon } from '../components/MascotIcon'
+import { HomeFrame } from '../components/HomeFrame'
+import { inviteText, seatTags } from './lobby'
+import './lobby.css'
+import { maxSeats, membersFromPresence, parseRoom, roomSeats, type Member, type Room, type Seat } from './room'
 
 const roomKey = 'monopoly_online_room_v1'
-export type LobbyMode = 'create' | 'join' | Room
+const lastRoomKey = 'monopoly_last_room_v1'
 
-export function restoreRoom(): Room | null {
+function readRoom(storage: Storage, key: string) {
   try {
-    const room = JSON.parse(sessionStorage.getItem(roomKey) ?? 'null')
-    return room && typeof room.code === 'string' && validCode(room.code)
-      && validMember(room.me) && room.me.id === getClientId() ? room : null
+    return parseRoom(storage.getItem(key), getClientId())
   } catch {
     return null
   }
 }
 
-export function OnlineLobby({ mode, onEnter, onExit }: {
-  mode: 'create' | 'join'
-  onEnter: (room: Room) => void
-  onExit: () => void
-}) {
-  const [error, setError] = useState('')
-  const [color, setColor] = useState(palette[0].value)
-
-  function enter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const name = String(data.get('name')).trim()
-    const host = mode === 'create'
-    const code = host ? roomCode() : String(data.get('code')).trim().toUpperCase()
-    if (!name) return setError('Vui lòng nhập tên.')
-    if (!validCode(code)) return setError('Mã gồm 6 chữ hoặc số, không dùng O, 0, I, 1.')
-    try {
-      const me = { id: getClientId(), name, color, host, joined: Date.now(), bots: 0, started: null }
-      sessionStorage.setItem(roomKey, JSON.stringify({ code, me }))
-      onEnter({ code, me })
-    } catch {
-      setError('Không lưu được ghế. Hãy cho phép trình duyệt lưu dữ liệu và dùng kết nối an toàn.')
-    }
-  }
-
-  return (
-    <form className="setup-form grid gap-4" onSubmit={enter}>
-      <h2>{mode === 'create' ? 'Tạo phòng online' : 'Vào phòng'}</h2>
-      {mode === 'join' && <label>Mã phòng
-        <input className="room-input uppercase" name="code" maxLength={6} autoComplete="off" required />
-      </label>}
-      <label>Tên của bạn
-        <input className="room-input" name="name" maxLength={24} required />
-      </label>
-      <fieldset className="color-picker min-w-0">
-        <legend>Màu quân của bạn</legend>
-        {palette.map(item => (
-          <label className="color-option" key={item.value} title={item.name}>
-            <input type="radio" name="color" aria-label={item.name} checked={color === item.value}
-              onChange={() => setColor(item.value)} />
-            <span style={{ backgroundColor: item.value }}>{color === item.value && <Check size={14} aria-hidden="true" />}</span>
-          </label>
-        ))}
-      </fieldset>
-      <small>Nếu trùng màu, phòng sẽ chọn màu còn trống cho bạn.</small>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="button-secondary" onClick={onExit}>Quay lại</button>
-        <button className="button-primary grow">{mode === 'create' ? 'Tạo phòng' : 'Vào phòng'}</button>
-      </div>
-    </form>
-  )
+/** Phòng của thẻ đang mở, dùng để tự vào lại khi tải lại trang. */
+export function restoreRoom(): Room | null {
+  return readRoom(sessionStorage, roomKey)
 }
 
-export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: () => void; botSpeed: BotSpeed }) {
+/** Phòng gần nhất trên trình duyệt này, kể cả khi đã rời phòng. */
+export function lastRoom(): Room | null {
+  return readRoom(localStorage, lastRoomKey)
+}
+
+export function saveRoom(room: Room) {
+  try {
+    const data = JSON.stringify(room)
+    sessionStorage.setItem(roomKey, data)
+    localStorage.setItem(lastRoomKey, data)
+    return true
+  } catch {
+    return false
+  }
+}
+
+interface WaitingRoomProps {
+  room: Room
+  onExit: () => void
+  botSpeed: BotSpeed
+  /** Thanh đầu trang, chỉ hiện khi ván đã bắt đầu. */
+  header: ReactNode
+  /** Nút âm thanh và tốc độ bot trong phòng chờ. */
+  toolbar: ReactNode
+}
+
+export function WaitingRoom({ room, onExit, botSpeed, header, toolbar }: WaitingRoomProps) {
   const handlers = useRef<Handlers | null>(null)
   const [roster, setRoster] = useState<Seat[] | null>(room.me.started)
   const [generation, setGeneration] = useState(0)
@@ -145,11 +123,37 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
       if (await channel.track(next) !== 'ok') throw new Error()
       latest.current = next
       if (next.started) setRoster(next.started)
-      sessionStorage.setItem(roomKey, JSON.stringify({ code, me: next }))
+      if (!saveRoom({ code, me: next })) throw new Error()
     } catch {
       setError('Không thể cập nhật phòng. Vui lòng kiểm tra kết nối.')
     } finally {
       setBusy(false)
+    }
+  }
+
+  const [note, setNote] = useState('')
+  useEffect(() => {
+    if (note !== 'Đã chép mã') return
+    const timer = setTimeout(() => setNote(''), 2000)
+    return () => clearTimeout(timer)
+  }, [note])
+
+  async function copy() {
+    try {
+      // Trang http không bảo mật (ví dụ IP mạng nội bộ) không có navigator.clipboard.
+      if (!navigator.clipboard) throw new Error('clipboard')
+      await navigator.clipboard.writeText(code)
+      setNote('Đã chép mã')
+    } catch {
+      setNote('Không chép được, hãy đọc mã cho bạn bè.')
+    }
+  }
+
+  async function share() {
+    try {
+      await navigator.share({ title: 'Cờ Tỷ Phú Việt Nam', text: inviteText(code) })
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setNote('Không chia sẻ được, hãy sao chép mã.')
     }
   }
 
@@ -160,40 +164,78 @@ export function WaitingRoom({ room, onExit, botSpeed }: { room: Room; onExit: ()
 
   if (roster && channel) {
     const paused = !me.host && !hostPresent(roster, members) ? 'Chủ phòng đã rời, ván tạm dừng' : status
-    return <OnlineGame room={room} seats={roster} connection={channel} handlers={handlers}
-      paused={paused} botSpeed={botSpeed} leave={leave} generation={generation} />
+    return (
+      <>
+        {header}
+        <OnlineGame room={room} seats={roster} connection={channel} handlers={handlers}
+          paused={paused} botSpeed={botSpeed} leave={leave} generation={generation} />
+      </>
+    )
   }
 
+  const connected = new Set(members.map(member => member.id))
+  const canShare = typeof navigator.share === 'function'
+
   return (
-    <section className="setup-form mx-auto my-6 grid w-[min(94%,32rem)] gap-3 min-w-0">
-      <h2>Phòng <span className="font-mono tracking-widest">{code}</span></h2>
-      {notice ? <p role="status">{notice}</p> : (
-        <>
-          <p role="status">{host?.started ? 'Phòng đã bắt đầu' : 'Đang chờ người chơi'} · {seats.length}/{maxSeats} ghế</p>
-          <ol className="grid gap-2">
-            {seats.map(seat => (
-              <li key={seat.id} className="flex items-center gap-3 rounded-lg border border-stone-200 p-3">
-                <span className="size-5 shrink-0 rounded-full" style={{ backgroundColor: seat.color }} />
-                <strong className="break-all">{seat.name}{seat.id === me.id && ' (bạn)'}</strong>
-                <small className="ml-auto shrink-0">{seat.bot ? 'Bot' : seat.id === host?.id ? 'Chủ phòng'
-                  : members.some(m => m.id === seat.id) ? 'Đã vào' : 'Mất kết nối'}</small>
-              </li>
-            ))}
-          </ol>
-          {isHost && host && !host.started && (
-              <div className="grid grid-cols-2 gap-2">
-                <button className="button-secondary" disabled={busy || seats.length >= maxSeats}
-                  onClick={() => update({ bots: host.bots + 1 })}>Thêm ghế bot</button>
-                <button className="button-secondary" disabled={busy || !host.bots}
-                  onClick={() => update({ bots: host.bots - 1 })}>Bớt ghế bot</button>
-                <button className="button-primary col-span-2" disabled={busy || seats.length < 2 || seats.length > maxSeats}
-                  onClick={() => update({ started: seats })}>Bắt đầu</button>
+    <HomeFrame toolbar={toolbar}>
+      <section className="home-card lobby-card" aria-labelledby="lobby-title">
+        <div className="lobby-head">
+          <div>
+            <h2 id="lobby-title">Phòng chờ</h2>
+            <div className="lobby-code" role="img" aria-label={`Mã phòng ${code}`}>
+              {[...code].map((char, index) => <span key={index} className="lobby-code-char" aria-hidden="true">{char}</span>)}
+            </div>
+          </div>
+          <div className="lobby-share">
+            <div className="lobby-share-buttons">
+              <button type="button" className="lobby-button" onClick={copy}><Copy size={18} aria-hidden="true" /> Sao chép mã</button>
+              {canShare && <button type="button" className="lobby-button" onClick={share}><Share2 size={18} aria-hidden="true" /> Chia sẻ</button>}
+            </div>
+            <p className="lobby-note" role="status">{note}</p>
+          </div>
+        </div>
+        {notice ? <p className="lobby-notice" role="status">{notice}</p> : (
+          <>
+            <p className="lobby-status" role="status">{host?.started ? 'Phòng đã bắt đầu' : 'Đang chờ người chơi'} · {seats.length}/{maxSeats} ghế</p>
+            <ol className="lobby-seats" aria-label="Ghế trong phòng">
+              {seats.map(seat => {
+                const tags = seatTags(seat, { meId: me.id, hostId: host?.id, connected })
+                return (
+                  <li key={seat.id} className="lobby-seat" style={{ '--token': seat.color } as CSSProperties}>
+                    <span className="lobby-avatar" aria-hidden="true"><MascotIcon color={seat.color} /></span>
+                    <strong className="lobby-name">{seat.name}</strong>
+                    {tags.length > 0 && (
+                      <span className="lobby-tags">
+                        {tags.map(tag => <span key={tag} className={`lobby-tag${tag === 'Mất kết nối' ? ' is-warning' : ''}`}>{tag}</span>)}
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+              {!host?.started && Array.from({ length: Math.max(0, maxSeats - seats.length) }, (_, index) => (
+                <li key={`empty-${index}`} className="lobby-seat is-empty">Ghế trống</li>
+              ))}
+            </ol>
+            {isHost && host && !host.started ? (
+              <div className="lobby-host">
+                <div className="lobby-bots" role="group" aria-label="Ghế bot">
+                  <span className="lobby-bots-label">Ghế bot</span>
+                  <button type="button" aria-label="Bớt ghế bot" disabled={busy || !host.bots}
+                    onClick={() => update({ bots: host.bots - 1 })}><Minus size={20} aria-hidden="true" /></button>
+                  <span className="lobby-bots-count">{host.bots}</span>
+                  <button type="button" aria-label="Thêm ghế bot" disabled={busy || seats.length >= maxSeats}
+                    onClick={() => update({ bots: host.bots + 1 })}><Plus size={20} aria-hidden="true" /></button>
+                </div>
+                <button type="button" className="lobby-start" disabled={busy || seats.length < 2 || seats.length > maxSeats}
+                  onClick={() => update({ started: seats })}>Bắt đầu ván</button>
+                {seats.length < 2 && <p className="lobby-hint">Cần ít nhất 2 người</p>}
               </div>
-            )}
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
-      <button className="button-secondary" onClick={leave}>Rời phòng</button>
-    </section>
+            ) : !host?.started && <p className="lobby-wait">Chờ chủ phòng bắt đầu…</p>}
+          </>
+        )}
+        {error && <p className="lobby-error" role="alert">{error}</p>}
+        <button type="button" className="lobby-leave" onClick={leave}>Rời phòng</button>
+      </section>
+    </HomeFrame>
   )
 }

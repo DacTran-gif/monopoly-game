@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { getClientId } from './client'
-import { membersFromPresence, roomCode, roomSeats, validCode, type Member } from './room'
+import { membersFromPresence, parseRoom, roomCode, roomSeats, validCode, type Member } from './room'
 
 const member = (id: string, joined: number): Member => ({
   id, joined, name: id, host: false, bots: 0, started: null, color: '#aa3545',
@@ -47,5 +47,24 @@ describe('Phòng chờ', () => {
   it('giữ nguyên ghế đã chốt khi mất kết nối hoặc có người vào sau', () => {
     const started = roomSeats(host, [member('Bình', 2)])
     expect(roomSeats({ ...host, started }, [member('Chi', 3)])).toEqual(started)
+  })
+})
+
+describe('Nhớ phòng cũ', () => {
+  const room = { code: 'ABCDEF', me: { ...host, id: 'An' } }
+
+  it('đọc lại phòng của đúng máy này', () => {
+    expect(parseRoom(JSON.stringify(room), 'An')).toEqual(room)
+  })
+
+  it('bỏ qua bản ghi trống, hỏng, sai kiểu hoặc của máy khác', () => {
+    const invalid = [
+      null, '{', '42', 'null',
+      JSON.stringify({ ...room, code: 'ABCDE' }),
+      JSON.stringify({ ...room, me: { ...room.me, name: '' } }),
+      JSON.stringify({ code: 'ABCDEF' }),
+    ]
+    for (const raw of invalid) expect(parseRoom(raw, 'An')).toBeNull()
+    expect(parseRoom(JSON.stringify(room), 'Binh')).toBeNull()
   })
 })

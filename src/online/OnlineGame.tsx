@@ -5,6 +5,7 @@ import { useEffectPlayer } from '../animation/useEffectPlayer'
 import { playEffectSound } from '../audio/sounds'
 import { GameBoard } from '../components/GameBoard'
 import { PlayerPanel } from '../components/PlayerPanel'
+import { GameResults } from '../components/GameResults'
 import { chooseBotAction } from '../engine/botAI'
 import { actingPlayerId } from '../engine/gameEngine'
 import type { GameAction } from '../engine/types'
@@ -41,7 +42,8 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [scale, setScale] = useState(1)
-  const { playing, positions, cash, pot, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
+  const [resultsDismissed, setResultsDismissed] = useState(false)
+  const { playing, positions, cash, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
 
   function send(event: 'state' | 'action' | 'sync', payload: object) {
     void connection.send({ type: 'broadcast', event, payload }).then(result => {
@@ -131,6 +133,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
   }
 
   const mine = seats.find(seat => seat.id === id)
+  const finished = !!session && session.game.winnerId !== null && !playing
   return (
     <>
       <section className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-2 text-sm">
@@ -145,9 +148,13 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
       {session && (
         <main className="game-layout" style={{ '--action-scale': scale } as CSSProperties}>
           <GameBoard game={session.game} tokenColors={session.tokenColors} positions={positions}
-            playing={playing} locked={locked} onAction={play} changes={changes} pot={pot} currentEffect={currentEffect} />
+            playing={playing} locked={locked} onAction={play} currentEffect={currentEffect} />
           <PlayerPanel game={session.game} tokenColors={session.tokenColors} cash={cash} changes={changes}
-            hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked} />
+            hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked}
+            onShowResults={finished ? () => setResultsDismissed(false) : undefined} />
+          {finished && !resultsDismissed && (
+            <GameResults game={session.game} tokenColors={session.tokenColors} onClose={() => setResultsDismissed(true)} />
+          )}
         </main>
       )}
     </>

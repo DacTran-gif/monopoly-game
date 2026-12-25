@@ -4,7 +4,7 @@ import type { BoardSpace, GameState } from '../engine/types'
 import { board, START_SALARY } from '../data/boardData'
 import { rentTable } from '../engine/gameEngine'
 import { formatMoney } from '../shared/money'
-import './board.css'
+import './tile-dialog.css'
 
 export function spaceAmount(space: BoardSpace) {
   if ('price' in space) return space.price

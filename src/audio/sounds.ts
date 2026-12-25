@@ -44,26 +44,26 @@ function tone(type: OscillatorType, from: number, to: number, duration: number, 
   oscillator.stop(end)
 }
 
-export function playDice() {
+function playDice() {
   for (const [i, frequency] of [820, 580, 940, 650, 740].entries()) {
     tone('triangle', frequency, 160, 0.045, i * 0.05)
   }
 }
 
-export function playStep() {
+function playStep() {
   tone('sine', 380, 135, 0.075)
 }
 
-export function playCash() {
+function playCash() {
   tone('sine', 880, 880, 0.13)
   tone('sine', 1320, 1320, 0.17, 0.09)
 }
 
-export function playCard() {
+function playCard() {
   tone('triangle', 310, 1050, 0.18)
 }
 
-export function playJail() {
+function playJail() {
   tone('triangle', 240, 90, 0.27)
 }
 

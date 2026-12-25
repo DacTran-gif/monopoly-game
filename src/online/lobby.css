@@ -1,0 +1,242 @@
+/* Phòng chờ online, dùng biến màu của .home-screen (home.css). */
+.lobby-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lobby-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.lobby-card h2 {
+  margin: 0 0 8px;
+  font-family: "Baloo 2", "Inter", system-ui, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lobby-code {
+  display: flex;
+  gap: 6px;
+}
+
+.lobby-code-char {
+  display: grid;
+  place-items: center;
+  width: clamp(36px, 10vw, 46px);
+  height: clamp(44px, 12vw, 54px);
+  border-radius: 10px;
+  background: var(--home-yellow);
+  box-shadow: 0 3px 0 #b88a14;
+  color: var(--home-yellow-ink);
+  font-family: "Baloo 2", "Inter", system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.lobby-share {
+  display: grid;
+  gap: 6px;
+}
+
+.lobby-share-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lobby-button,
+.lobby-leave,
+.lobby-bots button {
+  border: 1px solid var(--home-line);
+  border-radius: 12px;
+  background: var(--home-field);
+  color: var(--home-text);
+  font-weight: 700;
+}
+
+.lobby-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.lobby-button:hover,
+.lobby-leave:hover,
+.lobby-bots button:hover:not(:disabled) {
+  background: var(--home-line);
+}
+
+.lobby-note {
+  margin: 0;
+  color: var(--home-yellow);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.lobby-status {
+  margin: 0;
+  color: var(--home-muted);
+  font-weight: 700;
+}
+
+.lobby-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .lobby-seats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.lobby-seat {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 136px;
+  padding: 14px 10px;
+  border: 1px solid var(--home-line);
+  border-radius: 14px;
+  background: var(--home-tile);
+  text-align: center;
+}
+
+.lobby-seat.is-empty {
+  align-content: center;
+  border: 2px dashed var(--home-line);
+  background: transparent;
+  color: var(--home-muted);
+  font-weight: 700;
+}
+
+.lobby-avatar {
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  padding: 3px;
+  border-radius: 50%;
+  background: #fff8e8;
+  box-shadow: 0 0 0 3px var(--token);
+}
+
+.lobby-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-weight: 800;
+}
+
+.lobby-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.lobby-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--home-field);
+  color: var(--home-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lobby-tag.is-warning {
+  background: #5c2626;
+  color: #ffd6cc;
+}
+
+.lobby-host {
+  display: grid;
+  gap: 10px;
+}
+
+.lobby-bots {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.lobby-bots-label {
+  margin-right: auto;
+}
+
+.lobby-bots button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.lobby-bots-count {
+  min-width: 2ch;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.lobby-start {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--home-yellow);
+  color: var(--home-yellow-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.lobby-bots button:disabled,
+.lobby-start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lobby-hint {
+  margin: 0;
+  color: var(--home-muted);
+  text-align: center;
+}
+
+.lobby-wait,
+.lobby-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--home-tile);
+  font-weight: 700;
+}
+
+.lobby-wait {
+  text-align: center;
+}
+
+.lobby-error {
+  margin: 0;
+  color: #ffb8ab;
+  font-weight: 700;
+}
+
+.lobby-leave {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 16px;
+  background: transparent;
+}

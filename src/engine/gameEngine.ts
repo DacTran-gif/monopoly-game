@@ -1,6 +1,6 @@
 import { board, cards, JAIL_FINE, JAIL_POSITION, START_SALARY, STARTING_CASH, winNetWorth } from '../data/boardData'
 import { formatMoney } from '../shared/money'
-import type { BoardSpace, Deck, Dice, GameAction, GameState, Land, Player, PlayerKind, Property, TradeOffer, TradeSide } from './types'
+import type { BoardSpace, Deck, Dice, EndReason, GameAction, GameState, Land, Player, PlayerKind, Property, TradeOffer, TradeSide } from './types'
 
 const properties = board.filter((space): space is Property => 'price' in space)
 const lands = properties.filter((space): space is Land => space.type === 'property')
@@ -68,7 +68,8 @@ export function initGame(
       jailTurns: 0, jailCards: 0, bankrupt: false,
     })),
     properties: {}, currentPlayer: 0, turnPhase: 'ROLL', extraRoll: false, freeParkingPot: 0,
-    consecutiveDoubles: 0, lastDice: null, lastCard: null, winnerId: null, round: 1, timeLimitMinutes,
+    consecutiveDoubles: 0, lastDice: null, lastCard: null, winnerId: null, endReason: null, round: 1, timeLimitMinutes,
+    worthHistory: [names.map(() => STARTING_CASH)],
     randomSeed: seed >>> 0,
     events: [`Ván mới bắt đầu. Đến lượt ${names[0]}.`],
     decks: {
@@ -123,8 +124,14 @@ export function calculateNetWorth(state: GameState, playerId: number): number {
   }, state.players[playerId].cash)
 }
 
-function declareWinner(state: GameState, winner: Player) {
+function recordWorth(state: GameState) {
+  state.worthHistory.push(state.players.map(player => calculateNetWorth(state, player.id)))
+}
+
+function declareWinner(state: GameState, winner: Player, reason: EndReason) {
+  recordWorth(state)
   state.winnerId = winner.id
+  state.endReason = reason
   state.effects.push({ type: 'win', playerId: winner.id })
   state.turnPhase = 'FINISHED'
   state.extraRoll = false
@@ -139,22 +146,40 @@ function finishIfWon(state: GameState): boolean {
     calculateNetWorth(state, player.id) >= target
   ))
   if (!winner) return false
-  declareWinner(state, winner)
+  declareWinner(state, winner, survivors.length === 1 ? 'lastStanding' : 'target')
   return true
 }
 
-/** Hết thời lượng ván: người còn chơi có tổng tài sản cao nhất thắng, bằng nhau thì người ngồi trước. */
-export function endByTime(state: GameState): GameState {
-  if (state.timeLimitMinutes === null || state.turnPhase === 'FINISHED') return state
+/** Kết thúc ván theo tổng tài sản: người còn chơi giàu nhất thắng, bằng nhau thì người ngồi trước thắng. */
+function endByWorth(state: GameState, reason: 'time' | 'early', lead: string): GameState {
   const next = beginAction(state)
   next.auction = null
   next.trade = null
   const survivors = next.players.filter(player => !player.bankrupt)
   const worth = survivors.map(player => calculateNetWorth(next, player.id))
   const best = worth.indexOf(Math.max(...worth))
-  record(next, `Hết giờ. ${survivors[best].name} có tổng tài sản cao nhất: ${formatMoney(worth[best])}.`)
-  declareWinner(next, survivors[best])
+  record(next, `${lead} ${survivors[best].name} có tổng tài sản cao nhất: ${formatMoney(worth[best])}.`)
+  declareWinner(next, survivors[best], reason)
   return next
+}
+
+/** Hết thời lượng ván: người còn chơi có tổng tài sản cao nhất thắng, bằng nhau thì người ngồi trước. */
+export function endByTime(state: GameState): GameState {
+  if (state.timeLimitMinutes === null || state.turnPhase === 'FINISHED') return state
+  return endByWorth(state, 'time', 'Hết giờ.')
+}
+
+/** Người chơi chủ động kết thúc ván trên máy này. Ván online không nhận hành động này. */
+export function endEarly(state: GameState): GameState {
+  if (state.turnPhase === 'FINISHED') return state
+  return endByWorth(state, 'early', 'Ván kết thúc sớm.')
+}
+
+/** Suy ra lý do kết thúc cho ván lưu từ trước khi có `endReason`. */
+export function inferEndReason(state: GameState): EndReason | null {
+  if (state.winnerId === null) return null
+  if (state.players.filter(player => !player.bankrupt).length === 1) return 'lastStanding'
+  return calculateNetWorth(state, state.winnerId) >= winNetWorth(state.players.length) ? 'target' : 'time'
 }
 
 function clearJail(state: GameState, player: Player) {
@@ -651,7 +676,10 @@ export function endTurn(state: GameState): GameState {
     do {
       next.currentPlayer = (next.currentPlayer + 1) % next.players.length
     } while (current(next).bankrupt)
-    if (next.currentPlayer <= previous) next.round++
+    if (next.currentPlayer <= previous) {
+      recordWorth(next)
+      next.round++
+    }
     next.consecutiveDoubles = 0
     record(next, `Đến lượt ${current(next).name}.`)
   } else {
@@ -753,5 +781,6 @@ export function applyAction(state: GameState, action: GameAction): GameState {
     case 'acceptTrade': return acceptTrade(state)
     case 'rejectTrade': return rejectTrade(state)
     case 'timeUp': return endByTime(state)
+    case 'endEarly': return endEarly(state)
   }
 }
