@@ -1,9 +1,9 @@
 import { board } from './data/boardData'
-import { BID_INCREMENT, isValidTrade } from './engine/gameEngine'
+import { BID_INCREMENT, inferEndReason, isValidTrade } from './engine/gameEngine'
 import type { GameState } from './engine/types'
 
 const storageKey = 'monopoly_game_save_1b_v1'
-const saveVersion = 6
+const saveVersion = 7
 
 export interface Session {
   game: GameState
@@ -125,6 +125,9 @@ function hasGameFields(value: unknown): value is GameState {
     && (turnPhase === 'ROLL' || turnPhase === 'BUY' || turnPhase === 'END'
       || turnPhase === 'AUCTION' || turnPhase === 'FINISHED' || turnPhase === 'AWAITING_TILE_SELECTION')
     && (turnPhase === 'FINISHED' ? integerIn(winnerId, 0, players.length - 1) : winnerId === null)
+    && (turnPhase === 'FINISHED'
+      ? ['lastStanding', 'target', 'time', 'early'].includes(value.endReason as string)
+      : value.endReason === null)
     && typeof extraRoll === 'boolean' && integerIn(consecutiveDoubles, 0, 2)
     && integerIn(round, 1) && (timeLimitMinutes === null || integerIn(timeLimitMinutes, 1))
     && Array.isArray(worthHistory) && worthHistory.length <= round + 1
@@ -157,6 +160,8 @@ function migrateSession(value: unknown): unknown {
   if (version === 4) [version, game] = [5, { ...game, round: 1, timeLimitMinutes: null }]
   // Ván cũ không có lịch sử tài sản nên biểu đồ chỉ có các vòng chơi sau khi nâng cấp.
   if (version === 5) [version, game] = [6, { ...game, worthHistory: [] }]
+  // Ván cũ chưa lưu lý do kết thúc nên suy ra từ trạng thái ván.
+  if (version === 6) [version, game] = [7, { ...game, endReason: game.turnPhase === 'FINISHED' ? inferEndReason(game as unknown as GameState) : null }]
   return { ...value, version, game }
 }
 

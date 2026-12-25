@@ -38,7 +38,7 @@ describe('Đồng bộ phòng', () => {
       expect(guestAction(session, seats, id, roll)).toBeUndefined()
       expect(hostAction(session, seats, { clientId: id, action: roll })).toBe(session)
     }
-    for (const action of [{ kind: 'buy' }, { kind: 'other' }, null, { kind: 'proposeTrade' }]) {
+    for (const action of [{ kind: 'buy' }, { kind: 'other' }, null, { kind: 'proposeTrade' }, { kind: 'endEarly' }, { kind: 'timeUp' }]) {
       expect(hostAction(session, seats, { clientId: 'host', action: action as GameAction })).toBe(session)
     }
   })

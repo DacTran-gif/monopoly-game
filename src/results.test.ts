@@ -46,6 +46,10 @@ describe('Lý do thắng', () => {
     expect(winHeadline(game)).toBe('Hết giờ')
   })
 
+  it('ghi kết thúc sớm khi người chơi chủ động kết thúc ván', () => {
+    expect(winHeadline(applyAction(initGame(['An', 'Bình'], 1), { kind: 'endEarly' }))).toBe('Kết thúc sớm')
+  })
+
   it('ghi người cuối cùng chưa phá sản', () => {
     const game = finishedGame()
     game.players[0].bankrupt = true

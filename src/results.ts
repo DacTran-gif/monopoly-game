@@ -1,5 +1,5 @@
 import { winNetWorth } from './data/boardData'
-import { calculateNetWorth } from './engine/gameEngine'
+import { calculateNetWorth, inferEndReason } from './engine/gameEngine'
 import type { GameState, Player } from './engine/types'
 import { formatBillions } from './shared/money'
 
@@ -29,10 +29,12 @@ export function standings(game: GameState): Standing[] {
 }
 
 export function winHeadline(game: GameState): string {
-  const winner = game.players[game.winnerId ?? game.currentPlayer]
-  if (game.players.filter(player => !player.bankrupt).length === 1) return 'Người cuối cùng chưa phá sản'
-  const target = winNetWorth(game.players.length)
-  return calculateNetWorth(game, winner.id) >= target ? `Chạm mốc ${formatBillions(target)}` : 'Hết giờ'
+  switch (game.endReason ?? inferEndReason(game)) {
+    case 'lastStanding': return 'Người cuối cùng chưa phá sản'
+    case 'target': return `Chạm mốc ${formatBillions(winNetWorth(game.players.length))}`
+    case 'early': return 'Kết thúc sớm'
+    default: return 'Hết giờ'
+  }
 }
 
 export function winSummary({ netWorth, properties, hotels }: Pick<Standing, 'netWorth' | 'properties' | 'hotels'>): string {

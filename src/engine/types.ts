@@ -119,6 +119,10 @@ export type GameAction =
   | { kind: 'acceptTrade' }
   | { kind: 'rejectTrade' }
   | { kind: 'timeUp' }
+  | { kind: 'endEarly' }
+
+/** Lý do ván kết thúc: người cuối cùng chưa phá sản, chạm mốc tài sản, hết giờ, hoặc kết thúc sớm. */
+export type EndReason = 'lastStanding' | 'target' | 'time' | 'early'
 
 export interface GameState {
   trade: TradeOffer | null
@@ -136,6 +140,8 @@ export interface GameState {
   lastCard: { deck: Deck; card: Card } | null
   events: string[]
   winnerId: number | null
+  /** Lý do kết thúc ván; null khi ván chưa kết thúc. */
+  endReason: EndReason | null
   /** Vòng hiện tại, tăng mỗi khi lượt quay lại người ngồi đầu. */
   round: number
   /** Số phút của ván; null là không giới hạn. */

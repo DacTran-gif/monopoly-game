@@ -43,13 +43,13 @@ describe('Lưu và phục hồi ván chơi', () => {
     expect(loadSession(storage)).toBeNull()
   })
 
-  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 6', () => {
+  it('giữ nguyên effects và actionId khi lưu rồi tải lại phiên bản 7', () => {
     const storage = memoryStorage()
     const game = rollDiceAndMove(session.game, [1, 2])
     expect(game.effects.length).toBeGreaterThan(0)
     expect(game.actionId).toBe(1)
     expect(saveSession({ ...session, game }, storage)).toBe(true)
-    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(6)
+    expect(JSON.parse([...storage.entries.values()][0]).version).toBe(7)
     expect(loadSession(storage)?.game).toEqual(game)
   })
 
@@ -70,6 +70,27 @@ describe('Lưu và phục hồi ván chơi', () => {
     delete legacy.worthHistory
     storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 5, game: legacy }))
     expect(loadSession(storage)?.game).toEqual({ ...session.game, worthHistory: [] })
+  })
+
+  it('nâng cấp ván phiên bản 6 với lý do kết thúc suy ra từ ván', () => {
+    const storage = memoryStorage()
+    const timed = applyAction(initGame(['Lan', 'Máy'], 27, ['human', 'bot'], { timeLimitMinutes: 20 }), { kind: 'timeUp' })
+    for (const [game, reason] of [[session.game, null], [timed, 'time']] as const) {
+      const legacy = JSON.parse(JSON.stringify(game))
+      delete legacy.endReason
+      storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 6, game: legacy }))
+      expect(loadSession(storage)?.game).toEqual({ ...game, endReason: reason })
+    }
+  })
+
+  it.each([
+    { endReason: 'early' },
+    { endReason: 'other' },
+    { endReason: undefined },
+  ])('từ chối ván phiên bản 7 có lý do kết thúc không khớp %j', fields => {
+    const storage = memoryStorage()
+    storage.setItem('monopoly_game_save_1b_v1', JSON.stringify({ ...session, version: 7, game: { ...session.game, ...fields } }))
+    expect(loadSession(storage)).toBeNull()
   })
 
   it.each([
