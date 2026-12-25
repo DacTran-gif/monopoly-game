@@ -79,3 +79,7 @@
   font-size: 0.8125rem;
   color: #465e4e;
 }
+
+.tile-note {
+  line-height: 1.45;
+}
