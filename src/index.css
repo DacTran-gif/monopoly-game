@@ -438,3 +438,12 @@ button:not(:disabled) {
   height: 100%;
   object-fit: contain;
 }
+
+.online-leave-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-weight: 600;
+}
