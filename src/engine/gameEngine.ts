@@ -150,7 +150,6 @@ function finishIfWon(state: GameState): boolean {
   return true
 }
 
-/** Hết thời lượng ván: người còn chơi có tổng tài sản cao nhất thắng, bằng nhau thì người ngồi trước. */
 /** Kết thúc ván theo tổng tài sản: người còn chơi giàu nhất thắng, bằng nhau thì người ngồi trước thắng. */
 function endByWorth(state: GameState, reason: 'time' | 'early', lead: string): GameState {
   const next = beginAction(state)
@@ -164,6 +163,7 @@ function endByWorth(state: GameState, reason: 'time' | 'early', lead: string): G
   return next
 }
 
+/** Hết thời lượng ván: người còn chơi có tổng tài sản cao nhất thắng, bằng nhau thì người ngồi trước. */
 export function endByTime(state: GameState): GameState {
   if (state.timeLimitMinutes === null || state.turnPhase === 'FINISHED') return state
   return endByWorth(state, 'time', 'Hết giờ.')
