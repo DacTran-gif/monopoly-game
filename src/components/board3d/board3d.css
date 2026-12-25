@@ -526,6 +526,13 @@
   background: #efe6d2 url('./clouds.svg') repeat;
 }
 
+/* Nền phong cảnh: ảnh màn hình chính phủ lớp giấy nhạt để bàn cờ vẫn nổi. */
+.app-shell[data-board-bg="landscape"]:has(.b3-frame) {
+  background:
+    linear-gradient(#f4ecd8cc, #efe6d2b3),
+    #efe6d2 url("../../assets/home-bg.webp") center / cover fixed no-repeat;
+}
+
 /* Lật thẻ Cơ Hội, Khí Vận */
 .card-scene {
   width: 100%;

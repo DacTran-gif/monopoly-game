@@ -24,6 +24,15 @@ Mỗi người chơi chọn một linh vật Việt Nam ở màn hình chính. M
 | <img src="src/assets/mascots/ga-trong.svg" width="40" alt=""> | Gà Trống | Hồng |
 | <img src="src/assets/mascots/voi-ban-don.svg" width="40" alt=""> | Voi Bản Đôn | Xám than |
 
+## Trong ván
+
+Bấm **Menu** ở thanh đầu trang để tạm dừng ván: đồng hồ và bot đều chờ cho đến khi bạn đóng menu. Từ menu bạn có thể:
+
+- xem **Luật chơi** (cũng mở được từ màn hình chính);
+- đổi **Nền bàn cờ** giữa **Mây giấy** và **Phong cảnh**; lựa chọn được ghi nhớ cho lần sau;
+- **Kết thúc ván sớm**: sau một bước xác nhận, người còn chơi có tổng tài sản cao nhất thắng. Chỉ có ở ván trên máy này;
+- **Về màn hình chính**; ván được lưu để chơi tiếp.
+
 ## Kết thúc ván
 
 Khi ván kết thúc, màn hình kết quả hiện lý do thắng, bảng xếp hạng theo tổng tài sản, số vòng, thời gian chơi và số khách sạn của người thắng. Biểu đồ bên cạnh vẽ tổng tài sản của từng người qua các vòng. Rê chuột hoặc dùng phím mũi tên trên biểu đồ để xem số liệu từng vòng, hoặc mở **Xem bảng số liệu**. Bấm **Chơi ván mới** để chơi lại với cùng người chơi và thời lượng. Đóng màn hình kết quả để xem bàn cờ, rồi bấm **Xem kết quả** để mở lại.
@@ -64,6 +73,7 @@ Phòng dùng Supabase Presence và Broadcast công khai, phù hợp để chơi 
 | Tiền phạt ra tù | Người chơi có thể nộp **100.000.000đ** để ra tù. |
 | Điều kiện thắng | Bạn thắng ngay khi tổng tài sản chạm mốc theo số người lúc bắt đầu ván: **1,8 tỷ** khi chơi 2 người, **2,2 tỷ** khi chơi 3 người, **2,5 tỷ** khi chơi từ 4 người trở lên. Bạn cũng thắng khi là người cuối cùng chưa phá sản. Tổng tài sản gồm tiền mặt, giá mua các tài sản chưa thế chấp và chi phí xây các công trình hiện có. |
 | Thời lượng ván | Khi thiết lập ván, chọn **20, 30, 45, 60 phút** hoặc **Không giới hạn**. Đồng hồ chỉ chạy khi ván đang mở trên màn hình. Hết giờ, người còn chơi có tổng tài sản cao nhất thắng; bằng nhau thì người ngồi trước thắng. Ván online không giới hạn thời gian. |
+| Kết thúc sớm | Ở ván trên máy này, mở **Menu** và chọn **Kết thúc ván sớm**. Người còn chơi có tổng tài sản cao nhất thắng; bằng nhau thì người ngồi trước thắng. |
 | Vòng | Ván bắt đầu ở vòng 1 và sang vòng mới mỗi khi lượt quay lại người ngồi đầu. Lượt tung thêm vì ra đôi không tính là vòng mới. |
 | Xây nhà | Có thể xây ngay khi mua đất, dù chưa sở hữu đủ bộ màu. Nếu sở hữu nhiều ô cùng màu, bạn phải xây đều bằng cách chọn ô có ít nhà nhất trong số đó. Các ô cùng màu bạn sở hữu đều phải chưa thế chấp. |
 | Tiền thuê đất trống | Khi bạn sở hữu trọn bộ màu và tất cả các ô trong bộ đều chưa xây, tiền thuê mỗi ô bằng **1,5 lần** mức thuê đất trống. |

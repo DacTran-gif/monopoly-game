@@ -317,8 +317,18 @@ button:not(:disabled) {
   .player-balance .money-label { animation: none; }
 }
 
-.button-secondary.sound-toggle {
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
   margin-left: auto;
+}
+
+.app-brand-name {
+  white-space: nowrap;
+}
+
+.button-secondary.sound-toggle {
   padding: 0;
   flex: 0 0 40px;
   min-height: 40px;
@@ -411,7 +421,9 @@ button:not(:disabled) {
 .mobile-latest { display: none; }
 @media (width < 720px) {
   .app-header-inner { gap: 5px; padding-inline: 8px; }
-  .app-brand { flex-basis: 100%; }
+  .app-header-inner { flex-wrap: nowrap; }
+  .app-brand { font-size: 1rem; }
+  .app-brand-name { overflow: hidden; text-overflow: ellipsis; }
   .app-header-inner .sound-toggle { margin-left: 0; }
 }
 @media (width < 600px) {

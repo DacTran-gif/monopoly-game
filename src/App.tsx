@@ -3,12 +3,14 @@ import { enableAudio, muteAudio, playEffectSound } from './audio/sounds'
 import { actionScale, botDelays, nextBotSpeed, readBotSpeed } from './animation/botSpeed'
 import { useEffectPlayer } from './animation/useEffectPlayer'
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react'
-import { Building2, Gauge, House, Volume2, VolumeX } from 'lucide-react'
+import { BookOpen, Gauge, Landmark, Menu, Volume2, VolumeX } from 'lucide-react'
 import { GameBoard } from './components/GameBoard'
 import { GameSetup } from './components/GameSetup'
 import type { PlayerSetup } from './components/LocalSetup'
 import { PlayerPanel } from './components/PlayerPanel'
 import { GameResults } from './components/GameResults'
+import { GameMenu, type BoardBackground } from './components/GameMenu'
+import { RulesDialog } from './components/RulesDialog'
 import { chooseBotAction } from './engine/botAI'
 import { actingPlayerId, applyAction, initGame } from './engine/gameEngine'
 import type { GameAction } from './engine/types'
@@ -32,6 +34,10 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => readSettings().soundEnabled !== false)
   const [botSpeed, setBotSpeed] = useState(() => readBotSpeed(readSettings().botSpeed))
   const [allowUndo, setAllowUndo] = useState(() => readSettings().allowUndo !== false)
+  const [boardBackground, setBoardBackground] = useState<BoardBackground>(
+    () => readSettings().boardBackground === 'landscape' ? 'landscape' : 'clouds')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const [history, setHistory] = useState<Session[]>([])
   const [undoCount, setUndoCount] = useState(0)
   const [scale, setScale] = useState(1)
@@ -48,11 +54,11 @@ export default function App() {
     try {
       // Bỏ khóa boardMode của bản có bàn cờ phẳng trước đây.
       const { boardMode: _removed, ...previous } = readSettings()
-      localStorage.setItem(settingsKey, JSON.stringify({ ...previous, soundEnabled, botSpeed, allowUndo }))
+      localStorage.setItem(settingsKey, JSON.stringify({ ...previous, soundEnabled, botSpeed, allowUndo, boardBackground }))
     } catch {
       // Vẫn áp dụng lựa chọn trong phiên này nếu không thể lưu.
     }
-  }, [soundEnabled, botSpeed, allowUndo])
+  }, [soundEnabled, botSpeed, allowUndo, boardBackground])
 
   const [session, setSession] = useState<Session | null>(() => loadSession())
   const [inGame, setInGame] = useState(false)
@@ -70,7 +76,8 @@ export default function App() {
     setSession(timed)
   }, [])
 
-  const clockRunning = inGame && session?.game.winnerId === null
+  // Mở menu là tạm dừng: đồng hồ và bot đều chờ.
+  const clockRunning = inGame && !menuOpen && session?.game.winnerId === null
   useEffect(() => {
     if (!clockRunning) return
     const saveClock = () => {
@@ -113,12 +120,12 @@ export default function App() {
   )
 
   useEffect(() => {
-    if (playing || !inGame || !session) return
+    if (playing || menuOpen || !inGame || !session) return
     const action = chooseBotAction(session.game)
     if (!action) return
     const timeout = window.setTimeout(() => dispatchAction(session, action), botDelays[botSpeed])
     return () => window.clearTimeout(timeout)
-  }, [dispatchAction, botSpeed, playing, inGame, session])
+  }, [dispatchAction, botSpeed, playing, menuOpen, inGame, session])
 
   useEffect(() => {
     if (!playing && inGame && session && isTimeUp(session.game, elapsedMs)) dispatchAction(session, { kind: 'timeUp' })
@@ -157,7 +164,14 @@ export default function App() {
       setSession(timed)
     }
     activeSession.current = null
+    setMenuOpen(false)
     setInGame(false)
+  }
+
+  // Kết thúc sớm do người chơi chọn từ menu, kể cả khi đang tới lượt bot.
+  function endEarly() {
+    const previous = activeSession.current
+    if (previous) dispatchAction(previous, { kind: 'endEarly' })
   }
 
   function play(action: GameAction) {
@@ -207,25 +221,32 @@ export default function App() {
       </button>
     </>
   )
+  const rulesButton = (
+    <button type="button" aria-label="Luật chơi" className="button-secondary restart-button rules-button" onClick={() => setRulesOpen(true)}>
+      <BookOpen size={16} aria-hidden="true" /> <span>Luật chơi</span>
+    </button>
+  )
   const header = (
     <header className="app-header">
       <div className="app-header-inner">
         <div className="app-brand">
-          <span className="brand-mark"><Building2 size={20} aria-hidden="true" /></span>
-          <span>Monopoly Game</span>
+          <span className="brand-mark"><Landmark size={20} aria-hidden="true" /></span>
+          <span className="app-brand-name">Cờ Tỷ Phú Việt Nam</span>
         </div>
-        {controls}
-        {active && (
-          <button type="button" aria-label="Màn hình chính" className="button-secondary restart-button" onClick={returnToSetup}>
-            <House size={16} aria-hidden="true" /> <span>Màn hình chính</span>
-          </button>
-        )}
+        <div className="app-header-actions">
+          {controls}
+          {active ? (
+            <button type="button" aria-label="Menu" className="button-secondary restart-button" onClick={() => setMenuOpen(true)}>
+              <Menu size={16} aria-hidden="true" /> <span>Menu</span>
+            </button>
+          ) : rulesButton}
+        </div>
       </div>
     </header>
   )
 
   return (
-    <div className="app-shell" onClickCapture={soundEnabled ? enableAudio : undefined}>
+    <div className="app-shell" data-board-bg={boardBackground} onClickCapture={soundEnabled ? enableAudio : undefined}>
       <UpdateNotice />
       {active && header}
 
@@ -246,13 +267,19 @@ export default function App() {
             <GameResults game={active.game} tokenColors={active.tokenColors} elapsedMs={elapsedMs}
               onClose={() => setResultsDismissed(true)} onHome={returnToSetup} onNewGame={playAgain} />
           )}
+          {menuOpen && (
+            <GameMenu onClose={() => setMenuOpen(false)} onHome={returnToSetup}
+              onEndEarly={active.game.winnerId === null ? endEarly : undefined}
+              background={boardBackground} onBackgroundChange={setBoardBackground} />
+          )}
         </main>
       ) : (
-        <GameSetup header={header} toolbar={controls} botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
+        <GameSetup header={header} toolbar={<>{controls}{rulesButton}</>} botSpeed={botSpeed} allowUndo={allowUndo} onAllowUndoChange={setAllowUndo}
           onStart={startGame} onResume={session ? resumeGame : undefined}
           hasUnfinishedGame={session?.game.winnerId === null}
           savedGameSummary={savedGameSummary} />
       )}
+      {rulesOpen && <RulesDialog onClose={() => setRulesOpen(false)} />}
     </div>
   )
 }
