@@ -4,6 +4,7 @@ import type { BoardSpace, GameState } from '../engine/types'
 import { board, START_SALARY } from '../data/boardData'
 import { rentTable } from '../engine/gameEngine'
 import { formatMoney } from '../shared/money'
+import { tileNote } from './tileNotes'
 import './tile-dialog.css'
 
 export function spaceAmount(space: BoardSpace) {
@@ -85,13 +86,10 @@ export function BoardTileDialog({ game, positions, selectedIndex, onClose }: Pro
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        {selectedAmount !== undefined && (
+        {tileNote(selectedSpace, game) && <p className="tile-note">{tileNote(selectedSpace, game)}</p>}
+        {selectedAmount !== undefined && selectedSpace.type !== 'go' && (
           <p>
-            {selectedSpace.type === 'tax'
-              ? 'Tiền thuế'
-              : selectedSpace.type === 'go'
-                ? 'Tiền qua hoặc đến Xuất Phát'
-                : 'Giá mua'}{' '}
+            {selectedSpace.type === 'tax' ? 'Tiền thuế' : 'Giá mua'}{' '}
             <strong>{formatMoney(selectedAmount)}</strong>
           </p>
         )}

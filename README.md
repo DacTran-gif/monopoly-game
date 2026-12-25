@@ -26,6 +26,8 @@ Mỗi người chơi chọn một linh vật Việt Nam ở màn hình chính. M
 
 ## Trong ván
 
+Thẻ Cơ Hội hoặc Khí Vận vừa rút được lật giữa bàn cờ, rồi giữ lại trong bảng người chơi đến hết lượt để bạn kịp đọc. Bấm vào một ô trên bàn cờ để xem giá, tiền thuê hoặc ô đó làm gì.
+
 Bấm **Menu** ở thanh đầu trang để tạm dừng ván: đồng hồ và bot đều chờ cho đến khi bạn đóng menu. Từ menu bạn có thể:
 
 - xem **Luật chơi** (cũng mở được từ màn hình chính);

@@ -43,6 +43,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
   const [pending, setPending] = useState(false)
   const [scale, setScale] = useState(1)
   const [resultsDismissed, setResultsDismissed] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const { playing, positions, cash, currentEffect, changes } = useEffectPlayer(session?.game ?? null, playEffectSound, scale, 360)
 
   function send(event: 'state' | 'action' | 'sync', payload: object) {
@@ -138,7 +139,15 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
     <>
       <section className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 pt-2 text-sm">
         <strong>Phòng {room.code} · {mine?.name ?? 'Đang xem'}{isHost && ' · Chủ phòng'}</strong>
-        <button type="button" className="button-secondary" onClick={leave}>Rời phòng</button>
+        {confirmLeave && !finished ? (
+          <span className="online-leave-confirm" role="group" aria-label="Xác nhận rời phòng">
+            <span>{isHost ? 'Ván sẽ tạm dừng với mọi người cho tới khi bạn vào lại.' : 'Bạn có thể vào lại bằng mã phòng.'}</span>
+            <button type="button" className="button-secondary" onClick={() => setConfirmLeave(false)}>Ở lại</button>
+            <button type="button" className="button-danger" onClick={leave}>Rời phòng</button>
+          </span>
+        ) : (
+          <button type="button" className="button-secondary" onClick={() => finished ? leave() : setConfirmLeave(true)}>Rời phòng</button>
+        )}
         {(paused || error || !session) && (
           <p className="w-full font-semibold text-red-800" role="status">
             {paused || error || (isHost ? 'Không thể khôi phục ván đã lưu.' : 'Đang đồng bộ ván…')}
@@ -150,7 +159,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
           <GameBoard game={session.game} tokenColors={session.tokenColors} positions={positions}
             playing={playing} locked={locked} onAction={play} currentEffect={currentEffect} />
           <PlayerPanel game={session.game} tokenColors={session.tokenColors} cash={cash} changes={changes}
-            hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked}
+            hasHistory={false} playing={locked} animating={playing} onAction={play} onlineClientCanAct={!locked}
             onShowResults={finished ? () => setResultsDismissed(false) : undefined} />
           {finished && !resultsDismissed && (
             <GameResults game={session.game} tokenColors={session.tokenColors} onClose={() => setResultsDismissed(true)} />
