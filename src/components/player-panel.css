@@ -449,3 +449,25 @@
   padding: 1px;
   background: #fff8e8;
 }
+
+.last-card {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border: 2px solid #e6bd72;
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #35200f;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.last-card[data-deck='chance'] { border-left-color: #ff933d; }
+.last-card[data-deck='community_chest'] { border-left-color: #2f6fd1; }
+
+.last-card strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 0.78rem;
+  color: #205739;
+}

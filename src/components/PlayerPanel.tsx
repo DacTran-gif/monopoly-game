@@ -21,6 +21,8 @@ interface PlayerPanelProps {
   changes: readonly MoneyChange[]
   cash: readonly number[]
   playing: boolean
+  /** Hoạt ảnh đang chạy; mặc định bằng playing. Ván online dùng playing để khóa điều khiển. */
+  animating?: boolean
   game: GameState
   tokenColors: readonly string[]
   onAction: (action: GameAction) => void
@@ -182,7 +184,7 @@ function PlayerOverview({ changes, game, player, color, cash }: { changes: reado
   )
 }
 
-export function PlayerPanel({ remainingMs, onShowResults, onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, tokenColors, onAction }: PlayerPanelProps) {
+export function PlayerPanel({ remainingMs, onShowResults, onlineClientCanAct, hasHistory, onUndo, changes, game, cash, playing, animating = playing, tokenColors, onAction }: PlayerPanelProps) {
   const winner = game.players.find(player => player.id === game.winnerId)
   const current = winner ?? game.players[game.currentPlayer]
   const { auction } = game
@@ -216,6 +218,12 @@ export function PlayerPanel({ remainingMs, onShowResults, onlineClientCanAct, ha
         <PlayerOverview changes={changes} game={game} player={current} cash={cash[current.id]} color={tokenColors[current.id]} />
 
         <p className="mobile-latest" role="status">{game.events.at(-1) ?? 'Sẵn sàng tung xúc xắc.'}</p>
+        {game.lastCard && !animating && (
+          <div className="last-card" data-deck={game.lastCard.deck}>
+            <strong>Thẻ {game.lastCard.deck === 'chance' ? 'Cơ Hội' : 'Khí Vận'} vừa rút</strong>
+            <p>{game.lastCard.card.text}</p>
+          </div>
+        )}
         {winner && onShowResults && (
           <button type="button" className="button-primary mx-4 mb-3" onClick={onShowResults}>
             <ChartLine size={16} aria-hidden="true" /> Xem kết quả

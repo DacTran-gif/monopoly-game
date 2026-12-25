@@ -159,7 +159,7 @@ export function OnlineGame({ generation, room, seats, connection, handlers, paus
           <GameBoard game={session.game} tokenColors={session.tokenColors} positions={positions}
             playing={playing} locked={locked} onAction={play} currentEffect={currentEffect} />
           <PlayerPanel game={session.game} tokenColors={session.tokenColors} cash={cash} changes={changes}
-            hasHistory={false} playing={locked} onAction={play} onlineClientCanAct={!locked}
+            hasHistory={false} playing={locked} animating={playing} onAction={play} onlineClientCanAct={!locked}
             onShowResults={finished ? () => setResultsDismissed(false) : undefined} />
           {finished && !resultsDismissed && (
             <GameResults game={session.game} tokenColors={session.tokenColors} onClose={() => setResultsDismissed(true)} />
