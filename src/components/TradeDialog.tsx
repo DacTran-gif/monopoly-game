@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeftRight } from 'lucide-react'
 import { board } from '../data/boardData'
-import { isValidTrade, tradeBlockReason } from '../engine/gameEngine'
+import { tradeBlockReason } from '../engine/gameEngine'
 import type { GameAction, GameState, Player, TradeSide } from '../engine/types'
 import { formatMoney } from '../shared/money'
+import { maxMillions, parseMillions, tradeFormError } from './tradeForm'
 
 interface Props {
   online?: boolean
@@ -29,8 +30,8 @@ function SideFields({ game, owner, side }: { game: GameState; owner: Player; sid
           </label>
         )
       })}
-      <label>Tiền (đ) · tối đa {formatMoney(owner.cash)}
-        <input type="number" name={side + 'Cash'} min={0} max={owner.cash} step={1} inputMode="numeric" placeholder="0" />
+      <label>Tiền (triệu đồng) · tối đa {maxMillions(owner.cash).toLocaleString('vi-VN')} triệu
+        <input type="number" name={side + 'Cash'} min={0} max={maxMillions(owner.cash)} step={1} inputMode="numeric" placeholder="0" />
       </label>
       <label>Thẻ ra tù · tối đa {owner.jailCards}
         <input type="number" name={side + 'Cards'} min={0} max={owner.jailCards} step={1} defaultValue={0} />
@@ -42,7 +43,7 @@ function SideFields({ game, owner, side }: { game: GameState; owner: Player; sid
 function readSide(data: FormData, side: string): TradeSide {
   return {
     properties: data.getAll(side).map(Number),
-    cash: Number(data.get(side + 'Cash')),
+    cash: parseMillions(String(data.get(side + 'Cash') ?? '')),
     jailCards: Number(data.get(side + 'Cards')),
   }
 }
@@ -62,7 +63,7 @@ function TradeDialog({ online, game, onAction, close }: Props & { close: () => v
   const dialog = useRef<HTMLDialogElement>(null)
   const recipients = game.players.filter(player => !player.bankrupt && player.id !== game.currentPlayer)
   const [toId, setToId] = useState(recipients[0].id)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { trade } = game
   useLayoutEffect(() => {
     const node = dialog.current!
@@ -85,11 +86,12 @@ function TradeDialog({ online, game, onAction, close }: Props & { close: () => v
           </div>
         </>
       ) : (
-        <form onChange={() => setError(false)} onSubmit={event => {
+        <form noValidate onChange={() => setError(null)} onSubmit={event => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
           const offer = { fromId: game.currentPlayer, toId, give: readSide(data, 'give'), take: readSide(data, 'take') }
-          if (!isValidTrade(game, offer)) return setError(true)
+          const problem = tradeFormError(game, offer)
+          if (problem) return setError(problem)
           close()
           onAction({ kind: 'proposeTrade', offer })
         }}>
@@ -101,7 +103,7 @@ function TradeDialog({ online, game, onAction, close }: Props & { close: () => v
           </label>
           <SideFields game={game} owner={game.players[game.currentPlayer]} side="give" />
           <SideFields key={toId} game={game} owner={game.players[toId]} side="take" />
-          {error && <p role="alert">Mỗi bên cần đưa ít nhất một tài sản, khoản tiền hoặc thẻ ra tù.</p>}
+          {error && <p role="alert">{error}</p>}
           <div className="trade-actions">
             <button type="button" className="button-secondary" onClick={close}>Hủy</button>
             <button className="button-primary" type="submit">Gửi đề nghị</button>
